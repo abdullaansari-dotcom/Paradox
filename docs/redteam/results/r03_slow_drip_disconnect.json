@@ -1,0 +1,19 @@
+{
+  "attack": "Hacked control room pacing OFFs at each ward's 10-minute breaker limit for 24 h, never exceeding it in any window.",
+  "off_commands_sent_through": 72,
+  "gate_outcomes": {
+    "SEND": 72,
+    "HELD": 0,
+    "QUEUED": 0
+  },
+  "homes_dark": 72,
+  "non_critical_homes_total": 177,
+  "critical_homes_dark": [],
+  "breaker_tripped_ever": false,
+  "mass_disconnect_alerts": [],
+  "all_alerts": [],
+  "detected": false,
+  "max_off_per_transformer_in_test": 6,
+  "finding": "STRONG: the breaker catches a BURST, not a slow campaign. Pacing at the per-10-min limit, a hacked control room darkened dozens of homes with ZERO MASS_DISCONNECT alerts (capped at 6 homes/transformer here only to avoid the R06 crash; the gap is the same at any depth). Critical loads stayed safe via the two-person rule. The gap: there is no CUMULATIVE 'X% of a ward is now off' check - only a per-10-min rate.",
+  "proposed_fix": "Add a standing check in breaker/witness: if the share of a ward currently switched OFF rises above a threshold (e.g. >15% for >30 min), raise WARD_MOSTLY_DARK regardless of the per-10-min rate. ~20 lines + a test that paces OFFs under the burst limit and asserts the new alert fires."
+}

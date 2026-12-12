@@ -1,0 +1,23 @@
+# Python private box and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# prepared demo city + recorded Proof answers (silentshield/api/demo_prep.py)
+.cache/
+
+# Secrets and local data
+.env
+*.db
+*.sqlite3
+keys/
+
+# Editor / OS
+.claude/settings.local.json
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# design reference screenshots (other people's sites: never commit)
+design/inspo*

@@ -1,0 +1,11 @@
+seed,network,days,meter_days,hours_judged,uncertain_share,alerts,houses_not_trusted
+1,perfect,7,1344,2004,0.0,0,0
+2,perfect,7,1344,2004,0.0,0,0
+3,perfect,7,1344,2004,0.0,0,0
+4,perfect,7,1344,2004,0.0,0,0
+5,perfect,7,1344,2004,0.0,0,0
+1,rain,7,1344,2004,0.186,0,0
+2,rain,7,1344,2004,0.191,0,0
+3,rain,7,1344,2004,0.188,0,0
+4,rain,7,1344,2004,0.174,0,0
+5,rain,7,1344,2004,0.182,0,0

@@ -1,0 +1,5 @@
+design,bytes_per_reading,gb_per_day_1crore,vs_ours,assumption
+SilentShield (measured),16,15.36,1.0,8 B header + 4 B total + 4 B seal (risk-sized)
+"Same, 16 B seal on everything",28,26.88,1.75,our format without risk-sized seals
+"DTLS 1.2 record, AES-CCM",41,39.36,2.56,13 B record header + 8 B explicit nonce + 16 B tag + 4 B total; handshake NOT counted
+JSON over HTTPS (example),214,205.44,13.38,minimal HTTP POST + JSON body + TLS 1.2 record; handshake NOT counted

@@ -1,0 +1,5 @@
+message,payload_bytes,seal_bytes,total_bytes
+READING,4,4,16
+ALARM,4,8,20
+COMMAND,8,16,32
+ACK,8,8,24

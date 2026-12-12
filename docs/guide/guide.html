@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SilentShield — the story-mode guide (Team PARADOX)</title>
+<style>
+@font-face { font-family: "Clash Display"; src: url("fonts/ClashDisplay-500.woff2") format("woff2"); font-weight: 500; }
+@font-face { font-family: "Clash Display"; src: url("fonts/ClashDisplay-600.woff2") format("woff2"); font-weight: 600; }
+@font-face { font-family: "Clash Display"; src: url("fonts/ClashDisplay-700.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "Geist"; src: url("fonts/geist-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Geist"; src: url("fonts/geist-sans-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
+@font-face { font-family: "Geist"; src: url("fonts/geist-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; }
+@font-face { font-family: "Geist"; src: url("fonts/geist-sans-latin-700-normal.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "Geist Mono"; src: url("fonts/geist-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Geist Mono"; src: url("fonts/geist-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
+
+:root {
+  --paper: #ffffff; --paper2: #ede5d7; --ink: #161922; --ink2: #3c4150; --muted: #7a7f8c;
+  --night: #0b1028; --night2: #141a3a;
+  --orange: #f2713a; --cyan: #138fc2; --cyanl: #5ad1ff; --green: #1c9a68; --red: #d9412f; --amber: #d7911f; --violet: #6a55c9;
+  --display: "Clash Display", "Geist", sans-serif; --sans: "Geist", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+}
+@page { size: A4; margin: 13mm 15mm 15mm 15mm;
+  @bottom-right { content: counter(page); font-family: "Geist Mono"; font-size: 8pt; color: #7a7f8c; }
+  @bottom-left { content: "SilentShield · Team PARADOX · story-mode guide"; font-family: "Geist Mono"; font-size: 7pt; color: #9a9ea8; letter-spacing: .08em; }
+}
+@page cover { margin: 0; @bottom-right { content: none; } @bottom-left { content: none; } }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html { background: var(--paper); }
+body { margin: 0; font-family: var(--sans); font-size: 9.9pt; line-height: 1.5; color: var(--ink); background: var(--paper); }
+p { margin: 0 0 8pt; }
+b, strong { font-weight: 600; }
+.mono { font-family: var(--mono); }
+code { font-family: var(--mono); font-size: .9em; background: #efe8db; padding: 0 3pt; border-radius: 3pt; }
+
+/* ---------- cover ---------- */
+.cover { page: cover; width: 210mm; height: 297mm; position: relative; overflow: hidden; color: #f6efe6;
+  background: linear-gradient(180deg, #0a1230 0%, #2a2150 38%, #7a4060 58%, #ff8d5c 70%, #241a2a 70.2%, #120e18 100%); break-after: page; }
+.cover .img { position: absolute; left: 70mm; right: 0; bottom: 0; height: 150mm; background: url("img/cover-meter.jpg") 50% 30% / cover; opacity: .97;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 62% 62%, #000 55%, transparent 100%); mask-image: radial-gradient(ellipse 75% 70% at 62% 62%, #000 55%, transparent 100%); }
+.cover .inner { position: absolute; left: 18mm; right: 18mm; top: 20mm; }
+.cover .kick { font-family: var(--mono); font-size: 8.5pt; letter-spacing: .2em; text-transform: uppercase; color: #ffb48f; }
+.cover h1 { font-family: var(--display); font-weight: 700; font-size: 58pt; line-height: .92; letter-spacing: -.02em; margin: 10mm 0 6mm; }
+.cover h1 span { color: #ff9a6b; }
+.cover .sub { font-size: 13.5pt; line-height: 1.45; max-width: 140mm; color: #f1e6da; }
+.cover .meta { margin-top: 9mm; display: flex; gap: 8mm; font-family: var(--mono); font-size: 8pt; letter-spacing: .12em; text-transform: uppercase; color: #d9cbe8; }
+.cover .meta b { display: block; color: #fff; font-family: var(--sans); font-size: 11pt; letter-spacing: 0; text-transform: none; font-weight: 600; }
+.cover .stamp { position: absolute; right: 18mm; bottom: 16mm; font-family: var(--mono); font-size: 7.5pt; letter-spacing: .14em; color: #f6efe6; text-transform: uppercase; text-align: right; opacity: .85; }
+
+/* ---------- chapters ---------- */
+.chap { break-before: page; }
+.kicker { font-family: var(--mono); font-size: 8pt; letter-spacing: .2em; text-transform: uppercase; color: var(--orange); margin-bottom: 3mm; }
+h2 { font-family: var(--display); font-weight: 700; font-size: 26pt; line-height: 1; letter-spacing: -.015em; margin: 0 0 4mm; }
+h3 { font-family: var(--display); font-weight: 600; font-size: 13.5pt; line-height: 1.15; margin: 5mm 0 2mm; letter-spacing: -.005em; }
+h4 { font-family: var(--sans); font-weight: 700; font-size: 10.6pt; margin: 4mm 0 1.5mm; }
+.lead { font-size: 11.4pt; line-height: 1.45; color: var(--ink2); margin-bottom: 4mm; }
+ul, ol { margin: 0 0 8pt; padding-left: 5mm; }
+li { margin-bottom: 2pt; }
+
+.box { border-radius: 3.5mm; padding: 3mm 4.5mm; margin: 3mm 0; break-inside: avoid; }
+.box > :last-child { margin-bottom: 0; }
+.box .tag { font-family: var(--mono); font-size: 7.6pt; letter-spacing: .18em; text-transform: uppercase; margin-bottom: 1.5mm; display: block; }
+.bro { background: #fff7ec; border: 1.2pt solid #f6c9a6; }
+.bro .tag { color: var(--orange); }
+.eg { background: #e9f3f8; border: 1.2pt solid #b5dbeb; }
+.eg .tag { color: var(--cyan); }
+.judge { background: #161922; color: #eef0f6; }
+.judge .tag { color: var(--cyanl); }
+.judge b { color: #fff; }
+.gate { background: #efeaf9; border: 1.2pt solid #cfc4ef; padding: 2.6mm 4mm; }
+.gate .tag { color: var(--violet); }
+.warn { background: #fdf0ec; border: 1.2pt solid #f1b8ab; }
+.warn .tag { color: var(--red); }
+.samuel { background: linear-gradient(135deg, #1b1440, #3b2160); color: #f4eefc; }
+.samuel .tag { color: #ffb48f; }
+
+figure { margin: 3mm 0 4mm; break-inside: avoid; }
+figure img { width: 100%; display: block; border-radius: 3mm; border: 1pt solid #222842; }
+figcaption { font-size: 8.8pt; color: var(--muted); margin-top: 1.8mm; line-height: 1.4; }
+figcaption b { color: var(--ink2); }
+svg { display: block; width: 100%; height: auto; }
+svg text { font-family: var(--sans); }
+.svgwrap { background: #fbf7f0; border: 1pt solid #e8dfcf; border-radius: 4mm; padding: 3.5mm; margin: 3mm 0; break-inside: avoid; }
+
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9pt; break-inside: auto; }
+th { text-align: left; font-family: var(--mono); font-size: 7.4pt; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 500; border-bottom: 1.2pt solid var(--ink); padding: 1.6mm 2mm; }
+td { border-bottom: .6pt solid #e2d9c9; padding: 1.4mm 2mm; vertical-align: top; }
+tr { break-inside: avoid; }
+td.c { font-family: var(--mono); font-size: 8.6pt; white-space: nowrap; }
+.ok { color: var(--green); font-weight: 600; } .bad { color: var(--red); font-weight: 600; } .amb { color: var(--amber); font-weight: 600; } .cy { color: var(--cyan); font-weight: 600; }
+
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.two > * { break-inside: avoid; }
+.chip { display: inline-block; font-family: var(--mono); font-size: 7.8pt; padding: .4mm 2mm; border-radius: 10pt; border: .8pt solid currentColor; margin: 0 1mm 1mm 0; white-space: nowrap; }
+.big { font-family: var(--display); font-weight: 700; font-size: 26pt; line-height: 1; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 4mm 0; }
+.stat { background: var(--night); color: #eef0f6; border-radius: 3mm; padding: 3mm 3.5mm; }
+.stat .big { font-size: 20pt; }
+.stat .l { font-family: var(--mono); font-size: 6.8pt; letter-spacing: .14em; text-transform: uppercase; color: #9aa3c4; margin-top: 1mm; }
+.toc { columns: 2; column-gap: 8mm; font-size: 10pt; }
+.toc div { break-inside: avoid; padding: 1.4mm 0; border-bottom: .6pt dotted #c9bfae; }
+.toc span { font-family: var(--mono); color: var(--orange); font-size: 8pt; margin-right: 2mm; }
+.cast { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 4mm 0; }
+.cast div { background: #fffaf2; border: 1pt solid #e2d8c6; border-radius: 3mm; padding: 3mm; font-size: 9pt; line-height: 1.4; }
+.cast b { display: block; font-family: var(--display); font-size: 12pt; margin-bottom: 1mm; }
+.phase { display: grid; grid-template-columns: 15mm 1fr; gap: 3mm; padding: 2.6mm 0; border-bottom: .6pt solid #d9cfbd; break-inside: avoid; }
+.phase .n { font-family: var(--display); font-weight: 700; font-size: 18pt; color: var(--orange); line-height: 1; }
+.phase h4 { margin: 0 0 1mm; font-size: 10.8pt; }
+.phase p { margin: 0 0 1mm; font-size: 9.6pt; }
+.btnrow { display: grid; grid-template-columns: 38mm 1fr; gap: 1mm 4mm; font-size: 9.4pt; margin: 2mm 0 4mm; }
+.btnrow .k { font-family: var(--mono); font-size: 8pt; background: var(--night); color: #eef0f6; border-radius: 2mm; padding: 1mm 2mm; align-self: start; text-transform: uppercase; letter-spacing: .06em; }
+.btnrow .k.sim { background: #3a1d10; color: #ffb48f; }
+.btnrow > div:not(.k) { padding-bottom: 2mm; border-bottom: .5pt solid #e1d7c5; }
+.q { font-weight: 600; margin-top: 3mm; }
+.small { font-size: 9pt; }
+</style>
+</head>
+<body>
+
+<!-- ======================================================= COVER -->
+<section class="cover">
+  <div class="img"></div>
+  <div class="inner">
+    <div class="kick">Hacker Town · IEEE Week 2026 · Round 2 · PS4</div>
+    <h1>Every meter<br>keeps a <span>secret.</span></h1>
+    <div class="sub">The story-mode guide to <b>SilentShield</b>. Read it like a comic, not a textbook. By the last page you can explain every byte, every button and every number to a judge, even if you just woke up.</div>
+    <div class="meta">
+      <div>Team<b>PARADOX</b></div>
+      <div>Problem<b>Protecting the City's Data</b></div>
+      <div>City<b>Bengaluru · 3 wards</b></div>
+    </div>
+  </div>
+  <div class="stamp">Written 12 Dec 2026, morning<br>Build starts 4 p.m.</div>
+</section>
+
+<!-- ======================================================= START -->
+<section>
+  <div class="kicker">Before anything · read this first</div>
+  <h2>Bro, chill. You will get this.</h2>
+  <p class="lead">This PDF explains our whole project from zero. No "IoT", no "microcontroller", no fancy words without a plain meaning right next to them. If you know what a padlock, an envelope and an electricity bill are, you are ready.</p>
+
+  <h3>The cast of our story</h3>
+  <div class="cast">
+    <div><b>Meena's house</b>An honest home in Jayanagar. Has a smart electricity meter on the wall.</div>
+    <div><b>Ravi</b>The bad guy. Wants free electricity, or worse, wants to switch off the city.</div>
+    <div><b>The guard</b>Our <b>gateway</b>: a box near each ward that checks every message before believing it.</div>
+    <div><b>The witness</b>The <b>transformer</b> on the pole. It can't be bribed: it just measures electricity.</div>
+  </div>
+
+  <h3>What's inside</h3>
+  <div class="toc">
+    <div><span>01</span>Why this hackathon exists</div>
+    <div><span>02</span>The city in one picture</div>
+    <div><span>03</span>What can go wrong (the 10 attacks)</div>
+    <div><span>04</span>The lock and the seal</div>
+    <div><span>05</span>The 16-byte message, byte by byte</div>
+    <div><span>06</span>Why only dangerous messages get the big seal</div>
+    <div><span>07</span>The guard's 7 checks</div>
+    <div><span>08</span>Photocopies: replay and clones</div>
+    <div><span>09</span>The key that changes itself</div>
+    <div><span>10</span>Samuel's tamper switch</div>
+    <div><span>11</span>The witness: our killer feature</div>
+    <div><span>12</span>Commands that can't be abused</div>
+    <div><span>13</span>Three ward gateways</div>
+    <div><span>14</span>Bad network days</div>
+    <div><span>15</span>The app: every screen, button and number</div>
+    <div><span>16</span>How it's built (backend + frontend)</div>
+    <div><span>17</span>Every phase, 0 → 12</div>
+    <div><span>18</span>Run it, demo it, defend it</div>
+    <div><span>19</span>Glossary: every word in plain English</div>
+    <div><span>20</span>What happens next</div>
+  </div>
+
+  <div class="box bro"><span class="tag">How to read the boxes</span>
+    <p><b style="color:var(--orange)">Orange "Bro" boxes</b> = the simple version. <b style="color:var(--cyan)">Blue "Example" boxes</b> = a small story with real numbers. <b>Black "Judge" boxes</b> = exact answers to questions judges will ask. <b style="color:var(--violet)">Purple "GATE" boxes</b> = which GATE CS subject this is, so building doubles as exam prep.</p>
+  </div>
+</section>
+
+<!-- ======================================================= 01 WHY -->
+<section class="chap">
+  <div class="kicker">Chapter 01 · Why are we even here?</div>
+  <h2>A city runs on data. Somebody has to protect it.</h2>
+  <p class="lead">Hacker Town is IEEE Week 2026's hackathon, run by Comminent. Round 2 is a 24-hour build, starting 12 December at 4 p.m. It is <b>simulation only</b>: no real hardware, everything runs on a laptop. Prize pool ₹50,000 plus an internship.</p>
+
+  <p>We picked <b>Problem Statement 4: "Protecting the City's Data."</b> A "smart city" is a city where lots of small machines (meters, sensors, traffic lights) send data over a network all day. If someone can read, change or fake that data, they can steal money, spy on families, or switch things off. Our job: make that data safe.</p>
+
+  <h3>Round 1 → Round 2</h3>
+  <p>In Round 1, SilentShield protected <b>water sensors</b>. Judges already saw it. It had per-device secret keys, encryption with AES-CCM, counters against replay, and a local gateway. And in writing, we admitted one weak spot: <i>"physical extraction from a compromised device remains a risk."</i> In plain words: <b>if a thief opens a device and steals its key, we can't stop him.</b></p>
+  <div class="box bro"><span class="tag">Bro, our Round 2 story in one line</span>
+    <p style="font-size:13pt;font-family:var(--display);font-weight:600;line-height:1.3">"In Round 1 we told you our weak spot. Today we closed it."</p>
+    <p>And we moved from water to <b>electricity</b>, because electricity has money (bills, theft) and danger (someone switching off a hospital). Much better story. The organisers allowed a better idea.</p>
+  </div>
+
+  <h3>What changed from Round 1</h3>
+  <table>
+    <tr><th></th><th>Round 1</th><th>Round 2 (today)</th></tr>
+    <tr><td><b>Scenario</b></td><td>60 water sensors</td><td>180 smart electricity meters + 12 transformers, 3 Bengaluru wards</td></tr>
+    <tr><td><b>Seal size</b></td><td>Same for every message</td><td>Sized by risk: 4 / 8 / 16 bytes (chapter 06)</td></tr>
+    <tr><td><b>Replay</b></td><td>Counter</td><td>Counter + 64-box sliding window + command expiry</td></tr>
+    <tr><td><b>Stolen key</b></td><td>"Remains a risk"</td><td>Tamper switch wipes the key + the transformer witness catches liars</td></tr>
+    <tr><td><b>Commands</b></td><td>Same checks as data</td><td>Safety rules in the meter + mass-blackout circuit breaker + two-person rule</td></tr>
+    <tr><td><b>Explainability</b></td><td>Log line</td><td>Every decision has a <b>reason code</b> shown in the UI</td></tr>
+  </table>
+
+  <div class="box warn"><span class="tag">The one rule from the organisers</span>
+    <p>Every member must be able to explain and change any line. Code nobody can explain = disqualification. That's why this PDF exists. Read it all, bro.</p>
+  </div>
+</section>
+
+<!-- ======================================================= 02 CITY -->
+<section class="chap">
+  <div class="kicker">Chapter 02 · The city in one picture</div>
+  <h2>Meter → pole → guard → control room</h2>
+  <p class="lead">Our pretend Bengaluru has 3 wards: <b>Jayanagar, Koramangala, Indiranagar</b>. Each ward has 4 transformers. Each transformer feeds a street of 15 buildings. 3 × 4 × 15 = <b>180 buildings</b>.</p>
+
+  <div class="svgwrap">
+  <svg viewBox="0 0 720 250">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#161922"/></marker></defs>
+    <!-- house -->
+    <g transform="translate(20,60)">
+      <path d="M0 60 L60 10 L120 60 Z" fill="#b14b3a"/><rect x="10" y="60" width="100" height="80" fill="#c9a77f"/>
+      <rect x="22" y="75" width="26" height="24" fill="#ffd27a"/><rect x="70" y="95" width="24" height="45" fill="#5a3b2a"/>
+      <rect x="54" y="72" width="14" height="20" rx="2" fill="#e8ecf2" stroke="#161922"/><rect x="56" y="75" width="10" height="6" fill="#9fe3a0"/>
+      <text x="60" y="165" text-anchor="middle" font-weight="700" font-size="14">Smart meter</text>
+      <text x="60" y="182" text-anchor="middle" font-size="11" fill="#555">in every house</text>
+    </g>
+    <line x1="150" y1="130" x2="205" y2="130" stroke="#161922" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="178" y="120" text-anchor="middle" font-size="10" fill="#555" font-family="Geist Mono">16 bytes</text>
+    <!-- pole -->
+    <g transform="translate(215,40)">
+      <rect x="28" y="0" width="6" height="170" fill="#6b6f7a"/><rect x="62" y="0" width="6" height="170" fill="#6b6f7a"/>
+      <rect x="20" y="60" width="56" height="44" rx="4" fill="#8e96a3" stroke="#161922"/>
+      <rect x="26" y="66" width="44" height="6" fill="#d9412f"/>
+      <text x="48" y="92" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">TRANSF.</text>
+      <text x="48" y="190" text-anchor="middle" font-weight="700" font-size="14">Transformer</text>
+      <text x="48" y="207" text-anchor="middle" font-size="11" fill="#555">feeds 15 houses</text>
+    </g>
+    <line x1="300" y1="130" x2="355" y2="130" stroke="#161922" stroke-width="2" marker-end="url(#ar)"/>
+    <!-- tower -->
+    <g transform="translate(365,20)">
+      <path d="M40 0 L10 190 M40 0 L70 190 M18 140 L62 140 M24 100 L56 100 M30 60 L50 60" stroke="#138fc2" stroke-width="3" fill="none"/>
+      <circle cx="40" cy="0" r="5" fill="#d9412f"/>
+      <g fill="none" stroke="#5ad1ff" stroke-width="2"><ellipse cx="40" cy="70" rx="34" ry="8"/><ellipse cx="40" cy="110" rx="40" ry="9"/></g>
+      <text x="40" y="212" text-anchor="middle" font-weight="700" font-size="14">Ward gateway</text>
+      <text x="40" y="229" text-anchor="middle" font-size="11" fill="#555">"the guard": 7 checks</text>
+    </g>
+    <line x1="455" y1="130" x2="510" y2="130" stroke="#161922" stroke-width="2" marker-end="url(#ar)"/>
+    <!-- control room -->
+    <g transform="translate(520,70)">
+      <rect x="0" y="20" width="180" height="100" rx="8" fill="#0b1028"/>
+      <rect x="12" y="32" width="70" height="40" rx="3" fill="#141a3a" stroke="#5ad1ff"/><rect x="92" y="32" width="76" height="40" rx="3" fill="#141a3a" stroke="#1c9a68"/>
+      <text x="47" y="57" text-anchor="middle" font-size="12" fill="#5ad1ff" font-family="Geist Mono">4,08,569</text>
+      <text x="130" y="57" text-anchor="middle" font-size="11" fill="#5cd39a" font-family="Geist Mono">ALL OK</text>
+      <rect x="12" y="82" width="156" height="26" rx="3" fill="#141a3a"/>
+      <text x="90" y="99" text-anchor="middle" font-size="10" fill="#9aa3c4" font-family="Geist Mono">alerts · logbook</text>
+      <text x="90" y="148" text-anchor="middle" font-weight="700" font-size="14">Control room</text>
+      <text x="90" y="165" text-anchor="middle" font-size="11" fill="#555">humans + our dashboard</text>
+    </g>
+  </svg>
+  </div>
+
+  <h3>Words you'll hear, in plain English</h3>
+  <table>
+    <tr><th>Word</th><th>What it actually means</th></tr>
+    <tr><td><b>Smart meter</b></td><td>The electricity meter on a house wall, but it can <b>talk</b>: every 15 minutes it sends "my total so far" over a radio, so nobody has to walk door to door reading it. It also has a <b>relay</b>.</td></tr>
+    <tr><td><b>Relay</b></td><td>A switch inside the meter. The company can send "OFF" (bill unpaid) or "ON" from far away. Powerful = dangerous.</td></tr>
+    <tr><td><b>Microcontroller</b></td><td>The tiny, cheap computer chip inside the meter. Think "calculator brain": very little memory, slow. It can't run heavy stuff like a laptop can.</td></tr>
+    <tr><td><b>IoT</b></td><td>"Internet of Things" = everyday devices (meters, sensors, lights) that send data over a network. That's literally it.</td></tr>
+    <tr><td><b>Transformer</b></td><td>The grey box on the electric pole. It takes high voltage and gives your street 230 V. It also <b>measures the total</b> it sent to its 15 houses. Remember this: it's our witness.</td></tr>
+    <tr><td><b>Gateway</b></td><td>A box that collects messages from all meters in a ward and checks them before passing them on. We call it <b>the guard</b>.</td></tr>
+    <tr><td><b>Control room</b></td><td>Where electricity company staff watch everything. Our dashboard is this room.</td></tr>
+    <tr><td><b>Simulation</b></td><td>We don't have 180 real meters. We wrote a program that <b>pretends</b> to be the city: houses use power like real families (low at night, peak at 7–10 pm), with a fixed random seed so the same demo plays the same way every time.</td></tr>
+  </table>
+
+  <div class="box bro"><span class="tag">Bro, why electricity meters are special</span>
+    <p>Meters are plugged into mains power, so battery is <b>not</b> the problem. The three real problems are: <b>(1) cheap chip</b> (little memory), <b>(2) slow, paid data link</b> (every byte costs money, multiplied by crores of meters), <b>(3) gateway load</b> (thousands of messages per second to check). Every design choice in SilentShield is about these three.</p>
+  </div>
+</section>
+
+<!-- ======================================================= 03 ATTACKS -->
+<section class="chap">
+  <div class="kicker">Chapter 03 · What can go wrong</div>
+  <h2>Ravi has 10 tricks. We stop all 10.</h2>
+  <p class="lead">These are the 10 attacks in our <b>attack lab</b> (A1–A10). Judges can press each one in the app and watch what happens. Here they are as little stories.</p>
+
+  <table>
+    <tr><th>#</th><th>Ravi's trick (story)</th><th>What stops him</th></tr>
+    <tr><td class="c">A1</td><td><b>Eavesdrop.</b> Ravi listens to the radio and reads Meena's usage. Usage near zero at 2 p.m. every day = nobody home = good time to rob.</td><td>The <b>lock</b> (encryption): he sees gibberish.</td></tr>
+    <tr><td class="c">A2</td><td><b>Tamper.</b> He catches a message in the air and changes "12 units" to "2 units".</td><td>The <b>seal</b>: one changed bit → <span class="chip bad">TAG_FAIL</span></td></tr>
+    <tr><td class="c">A3</td><td><b>Fake meter.</b> He builds his own "meter" and sends readings for a house that doesn't exist.</td><td>Unknown ID → <span class="chip bad">UNKNOWN_DEVICE</span>; no real key → can't seal.</td></tr>
+    <tr><td class="c">A4</td><td><b>Replay reading.</b> He records yesterday's low reading and sends it again today.</td><td>Counter + window → <span class="chip amb">DUPLICATE</span> / <span class="chip amb">TOO_OLD</span></td></tr>
+    <tr><td class="c">A5</td><td><b>Replay OFF.</b> He records one real "OFF" command and plays it again later to cut someone's power.</td><td>Command counter + <b>expiry time</b>: refused by the meter.</td></tr>
+    <tr><td class="c">A6</td><td><b>Mass blackout.</b> He hacks the control room itself and sends a perfectly sealed OFF to all 180 buildings.</td><td><b>Circuit breaker</b> + <b>two-person rule</b>: 6 homes dark instead of 180.</td></tr>
+    <tr><td class="c">A7</td><td><b>Rigged meter.</b> He opens his own meter, keeps the real key, and makes it report 70% less. Every message is perfectly sealed.</td><td>The <b>transformer witness</b> + trust score. Caught in ~9 hours.</td></tr>
+    <tr><td class="c">A8</td><td><b>Flood.</b> He sends 1,000 junk messages at once to jam the guard.</td><td>Cheap checks first + <b>rate limit</b>: 0 reach the expensive crypto.</td></tr>
+    <tr><td class="c">A9</td><td><b>Network blackout.</b> The radio dies for 2 hours (attack or just bad luck).</td><td>Running totals heal the bill; old commands <b>expire</b>; witness says UNCERTAIN, not "theft".</td></tr>
+    <tr><td class="c">A10</td><td><b>Open cover.</b> He unscrews the meter to pull out the secret key.</td><td><b>Samuel's tamper switch</b>: key wiped instantly, last ALARM sent, meter quarantined.</td></tr>
+  </table>
+  <p>Plus a <b>CONTROL</b> run: a rainy day with no attack, lots of dropped and corrupted messages. It must raise <b>zero</b> alerts. This proves our alarms come from attacks, not from noise. Judges love this.</p>
+
+  <div class="box bro"><span class="tag">Bro, the big idea</span>
+    <p>Attacks A1–A5 are stopped by <b>maths</b> (crypto). A6 is stopped by <b>rules</b> (crypto can't help: the hacker has the real keys). A7 is stopped by <b>physics</b> (the witness). A10 is stopped by <b>hardware</b> (the switch). That mix, "maths + rules + physics", is our whole pitch.</p>
+  </div>
+</section>
+
+<!-- ======================================================= 04 LOCK & SEAL -->
+<section class="chap">
+  <div class="kicker">Chapter 04 · The lock and the seal</div>
+  <h2>Lock = nobody can read. Seal = nobody can change.</h2>
+  <p class="lead">Every message from a meter gets two protections at once. Think of posting a letter.</p>
+
+  <div class="svgwrap">
+  <svg viewBox="0 0 720 230">
+    <g transform="translate(10,20)">
+      <rect x="0" y="20" width="200" height="130" rx="8" fill="#fff" stroke="#161922" stroke-width="2"/>
+      <text x="100" y="80" text-anchor="middle" font-size="26" font-weight="700" font-family="Geist Mono">12 units</text>
+      <text x="100" y="110" text-anchor="middle" font-size="12" fill="#555">the real message</text>
+      <text x="100" y="185" text-anchor="middle" font-size="14" font-weight="700">1. Plain message</text>
+    </g>
+    <text x="232" y="110" font-size="28">→</text>
+    <g transform="translate(265,20)">
+      <rect x="0" y="20" width="200" height="130" rx="8" fill="#fff" stroke="#161922" stroke-width="2"/>
+      <text x="100" y="84" text-anchor="middle" font-size="24" font-weight="700" font-family="Geist Mono" fill="#138fc2">9F 3C E1 07</text>
+      <g transform="translate(150,30)"><rect x="0" y="16" width="34" height="26" rx="4" fill="#138fc2"/><path d="M7 16 V8 a10 10 0 0 1 20 0 V16" stroke="#138fc2" stroke-width="4" fill="none"/></g>
+      <text x="100" y="114" text-anchor="middle" font-size="12" fill="#555">gibberish without the key</text>
+      <text x="100" y="185" text-anchor="middle" font-size="14" font-weight="700" fill="#138fc2">2. LOCK (encryption)</text>
+    </g>
+    <text x="497" y="110" font-size="28">→</text>
+    <g transform="translate(520,20)">
+      <rect x="0" y="20" width="190" height="130" rx="8" fill="#fff" stroke="#161922" stroke-width="2"/>
+      <text x="95" y="80" text-anchor="middle" font-size="20" font-weight="700" font-family="Geist Mono" fill="#138fc2">9F 3C E1 07</text>
+      <circle cx="150" cy="118" r="24" fill="#d9412f"/><text x="150" y="122" text-anchor="middle" font-size="9" fill="#fff" font-family="Geist Mono" font-weight="700">B46D22F0</text>
+      <text x="60" y="122" text-anchor="middle" font-size="11" fill="#555">+ wax seal</text>
+      <text x="95" y="185" text-anchor="middle" font-size="14" font-weight="700" fill="#d9412f">3. SEAL (tag)</text>
+    </g>
+  </svg>
+  </div>
+
+  <div class="two">
+    <div class="box bro"><span class="tag">The lock (encryption)</span>
+      <p>Scrambles the reading so it looks like random junk. Only someone with the <b>secret key</b> can unscramble it. Ravi listening on the radio sees <code>9F 3C E1 07</code>, not "12 units". That kills A1 (eavesdrop).</p>
+    </div>
+    <div class="box bro"><span class="tag">The seal (tag)</span>
+      <p>A short code computed from <b>every byte</b> of the message + the secret key. Like the tamper-proof sticker on a medicine bottle: if anyone changes even one bit anywhere, the seal won't match and the guard throws it away. That kills A2 (tamper) and A3 (fake meter).</p>
+    </div>
+  </div>
+
+  <div class="box samuel"><span class="tag">Samuel's question (from our planning chat)</span>
+    <p><i>"The seal is the last 4 bytes, 32 bits. What if he doesn't touch the last 32 bits and changes something before that?"</i></p>
+    <p>Great question, and the answer is the whole point: the seal isn't a separate sticker sitting at the end. It is <b>calculated from all the other bytes</b> (the readable header too). Change anything before it, and the correct seal for the new bytes would be completely different. To make a matching seal Ravi needs the secret key. Without it, his best move is guessing: 1 chance in 4.3 billion per try.</p>
+  </div>
+
+  <h3>So what is AES-CCM?</h3>
+  <p><b>AES</b> is the world-standard lock (used by banks, WhatsApp, your Wi-Fi). <b>CCM</b> is a "mode" that does lock + seal together in one go. Together: <b>AES-CCM = one machine that locks and seals in one step.</b> The fancy name for "lock + seal in one" is <b>AEAD</b> (Authenticated Encryption with Associated Data). "Associated data" = the header: it is <b>sealed but not locked</b>, so the guard can read "who sent this" before doing any expensive maths.</p>
+  <p>We use AES-CCM from Python's standard <code>cryptography</code> library. <b>We did not invent our own cipher.</b> Inventing your own crypto is the #1 security sin; judges check for this.</p>
+
+  <h3>And ASCON?</h3>
+  <p><b>ASCON</b> is a newer lock-and-seal machine, chosen by NIST (the US standards body) in 2023 as the official "lightweight" standard for tiny cheap chips. Our plan said "benchmark AES-CCM vs ASCON side by side". <b>Honest status: we skipped it</b>, because we refuse to show numbers we didn't measure. If a judge asks:</p>
+  <div class="box judge"><span class="tag">If a judge asks "Why AES-CCM and not ASCON?"</span>
+    <p>"AES-CCM is already in every smart-meter standard and many cheap chips have AES built into hardware, so it's nearly free. ASCON is the NIST lightweight standard and would be our choice for chips without AES hardware. Our design keeps the cipher <b>pluggable</b>: swapping it changes one module, not the packet format."</p>
+  </div>
+
+  <h3>The secret keys</h3>
+  <ul>
+    <li>The city has one <b>master key</b> (256-bit), kept only on the gateway side.</li>
+    <li>Each meter gets its own key, made from the master: <code>meter_key = HKDF(master, meter_id)</code>. <b>HKDF</b> is a "key blender": put in the master + the meter's number, get out a unique key. One-way: you can't go back from a meter key to the master.</li>
+    <li><b>So one stolen meter key opens one door only</b>, never the whole city.</li>
+  </ul>
+  <h4>The nonce: the "never repeat" number</h4>
+  <p>AES-CCM needs a fresh number for every message, called a <b>nonce</b> ("number used once"). Ours = meter ID + counter + message type (13 bytes). It is <b>never sent</b>: both sides can build it from the header. As long as the counter never repeats, the nonce never repeats. Reusing a nonce is the classic way to break this kind of lock, so the meter saves its counter regularly and on reboot <b>jumps ahead</b> instead of reusing.</p>
+  <div class="box gate"><span class="tag">GATE link</span><p><b>CN</b> (Computer Networks): network security, symmetric-key cryptography, message authentication codes. HKDF/hash functions also show up in <b>DSA</b> (hashing).</p></div>
+</section>
+
+<!-- ======================================================= 05 PACKET -->
+<section class="chap">
+  <div class="kicker">Chapter 05 · The 16-byte message</div>
+  <h2>One reading. 16 bytes. Every byte has a job.</h2>
+  <p class="lead">A byte is 8 bits, enough for one letter like "A". A WhatsApp "hi" with all its overhead is hundreds of bytes. Our whole meter reading is <b>16</b>.</p>
+
+  <div class="svgwrap">
+  <svg viewBox="0 0 720 230">
+    <g font-family="Geist Mono" font-size="15" text-anchor="middle">
+      <!-- 16 tiles, 42 px each, gap 2 -->
+      <g fill="#6b6f7a"><rect x="12" y="40" width="40" height="56" rx="5"/></g>
+      <g fill="#8e7cc3"><rect x="56" y="40" width="40" height="56" rx="5"/></g>
+      <g fill="#138fc2"><rect x="100" y="40" width="40" height="56" rx="5"/><rect x="144" y="40" width="40" height="56" rx="5"/></g>
+      <g fill="#1c9a68"><rect x="188" y="40" width="40" height="56" rx="5"/><rect x="232" y="40" width="40" height="56" rx="5"/><rect x="276" y="40" width="40" height="56" rx="5"/><rect x="320" y="40" width="40" height="56" rx="5"/></g>
+      <g fill="#161922"><rect x="364" y="40" width="40" height="56" rx="5"/><rect x="408" y="40" width="40" height="56" rx="5"/><rect x="452" y="40" width="40" height="56" rx="5"/><rect x="496" y="40" width="40" height="56" rx="5"/></g>
+      <g fill="#d9412f"><rect x="540" y="40" width="40" height="56" rx="5"/><rect x="584" y="40" width="40" height="56" rx="5"/><rect x="628" y="40" width="40" height="56" rx="5"/><rect x="672" y="40" width="40" height="56" rx="5"/></g>
+      <g fill="#fff">
+        <text x="32" y="73">01</text><text x="76" y="73">00</text><text x="120" y="73">00</text><text x="164" y="73">11</text>
+        <text x="208" y="73">00</text><text x="252" y="73">00</text><text x="296" y="73">03</text><text x="340" y="73">A2</text>
+        <text x="384" y="73">9F</text><text x="428" y="73">3C</text><text x="472" y="73">E1</text><text x="516" y="73">07</text>
+        <text x="560" y="73">B4</text><text x="604" y="73">6D</text><text x="648" y="73">22</text><text x="692" y="73">F0</text>
+      </g>
+    </g>
+    <g font-size="11" text-anchor="middle" fill="#161922">
+      <text x="32" y="116" font-weight="700">version</text><text x="32" y="130" fill="#555">1 B</text>
+      <text x="76" y="116" font-weight="700">type</text><text x="76" y="130" fill="#555">1 B</text>
+      <text x="142" y="116" font-weight="700">meter ID</text><text x="142" y="130" fill="#555">2 B · #17</text>
+      <text x="274" y="116" font-weight="700">counter</text><text x="274" y="130" fill="#555">4 B · message #930</text>
+      <text x="450" y="116" font-weight="700">locked total</text><text x="450" y="130" fill="#555">4 B · e.g. 27,270 Wh</text>
+      <text x="626" y="116" font-weight="700">seal</text><text x="626" y="130" fill="#555">4 B</text>
+    </g>
+    <path d="M12 150 H360" stroke="#161922" stroke-width="2"/><path d="M12 145 V155 M360 145 V155" stroke="#161922" stroke-width="2"/>
+    <text x="186" y="172" text-anchor="middle" font-size="12" font-weight="700">HEADER · 8 bytes · readable, but sealed</text>
+    <path d="M364 150 H536" stroke="#138fc2" stroke-width="2"/><path d="M364 145 V155 M536 145 V155" stroke="#138fc2" stroke-width="2"/>
+    <text x="450" y="172" text-anchor="middle" font-size="12" font-weight="700" fill="#138fc2">LOCKED · 4 B</text>
+    <path d="M540 150 H712" stroke="#d9412f" stroke-width="2"/><path d="M540 145 V155 M712 145 V155" stroke="#d9412f" stroke-width="2"/>
+    <text x="626" y="172" text-anchor="middle" font-size="12" font-weight="700" fill="#d9412f">SEAL · 4 B</text>
+    <text x="360" y="212" text-anchor="middle" font-size="13" fill="#555">8 + 4 + 4 = <tspan font-weight="700" fill="#161922">16 bytes</tspan> · sent every 15 minutes by every meter</text>
+  </svg>
+  </div>
+
+  <h3>Byte by byte</h3>
+  <table>
+    <tr><th>Part</th><th>Size</th><th>Job</th></tr>
+    <tr><td>Version</td><td class="c">1 B</td><td>Format version, so we can upgrade later without confusing old meters.</td></tr>
+    <tr><td>Type</td><td class="c">1 B</td><td>READING, ALARM, COMMAND or ACK. Tells the guard which seal size to expect.</td></tr>
+    <tr><td>Meter ID</td><td class="c">2 B</td><td>Who sent it. 2 bytes = up to 65,536 meters per gateway area.</td></tr>
+    <tr><td>Counter</td><td class="c">4 B</td><td>Message number from this meter: 1, 2, 3… never repeats. Used against replay and to build the nonce. 4 bytes = 4.3 billion messages = 1 lakh+ years at one per 15 min.</td></tr>
+    <tr><td>Locked total</td><td class="c">4 B</td><td>The meter's <b>running total</b> in watt-hours, like a car's odometer. Not "usage in the last 15 minutes". Why? If one message is lost, the next one still has the full total, so no bill goes missing.</td></tr>
+    <tr><td>Seal</td><td class="c">4 B</td><td>The tag. Proves nobody changed anything and that it came from the real meter.</td></tr>
+  </table>
+  <p>The header is <b>readable on purpose</b>. The guard reads ID and counter first and throws away junk <b>before</b> doing the expensive unlock. But it is still sealed, so nobody can change "meter #17" into "meter #18".</p>
+
+  <h3>16 vs 28 vs 41 vs 214: why bytes matter</h3>
+  <p>Imagine all of India: <b>1 crore meters × 96 readings a day</b>. Each extra byte is multiplied by ~96 crore messages every single day, and the radio link is paid per MB.</p>
+  <div class="svgwrap">
+  <svg viewBox="0 0 720 200">
+    <g font-size="12">
+      <text x="0" y="34" font-weight="700">SilentShield (measured)</text>
+      <rect x="230" y="20" width="22" height="20" rx="3" fill="#f2713a"/><text x="262" y="35" font-family="Geist Mono" font-weight="700">16 B · 15.4 GB/day</text>
+      <text x="0" y="76">Same, 16-byte seal on everything</text>
+      <rect x="230" y="62" width="39" height="20" rx="3" fill="#9aa0ad"/><text x="279" y="77" font-family="Geist Mono">28 B · 26.9 GB/day (1.75×)</text>
+      <text x="0" y="118">DTLS 1.2 record, AES-CCM</text>
+      <rect x="230" y="104" width="57" height="20" rx="3" fill="#9aa0ad"/><text x="297" y="119" font-family="Geist Mono">41 B · 39.4 GB/day (2.6×)</text>
+      <text x="0" y="160">JSON over HTTPS (typical web)</text>
+      <rect x="230" y="146" width="300" height="20" rx="3" fill="#6b6f7a"/><text x="540" y="161" font-family="Geist Mono">214 B · 205 GB/day (13×)</text>
+    </g>
+    <text x="0" y="194" font-size="10.5" fill="#777">DTLS and JSON sizes are careful estimates; their handshakes are NOT counted (that would make them look even worse).</text>
+  </svg>
+  </div>
+  <div class="box bro"><span class="tag">Bro, so what is "28 bytes"?</span>
+    <p>28 is <b>the exact same message, but with a big 16-byte seal</b> instead of our 4-byte one: 8 + 4 + 16 = 28. Round 1 style. We "converted 28 to 16" by sizing the seal to the risk. Next chapter explains why that is safe. <b>DTLS</b> is the usual "secure connection" for small devices (TLS = the padlock in your browser; DTLS = its version for unreliable networks). <b>JSON over HTTPS</b> is how a normal web app would send <code>{"meter":17,"total":27270}</code>: readable text + web headers = fat.</p>
+  </div>
+</section>
+
+<!-- ======================================================= 06 SEAL SIZE -->
+<section class="chap">
+  <div class="kicker">Chapter 06 · Risk-sized seals</div>
+  <h2>Why only dangerous messages get the big seal</h2>
+  <p class="lead">You don't put a bank-vault lock on your lunch box. You size the lock to what's inside. Same idea.</p>
+
+  <div class="svgwrap">
+  <svg viewBox="0 0 720 210">
+    <g font-size="12" text-anchor="middle">
+      <g transform="translate(20,20)"><rect width="150" height="96" rx="8" fill="#fff" stroke="#161922" stroke-width="1.5"/><rect x="118" y="62" width="22" height="22" rx="3" fill="#1c9a68"/>
+        <text x="75" y="38" font-weight="700" font-size="15">READING</text><text x="75" y="58" fill="#555">meter → gateway</text>
+        <text x="75" y="130" font-family="Geist Mono" font-weight="700">seal 4 B · total 16 B</text><text x="75" y="148" fill="#555">low risk: one bill entry</text></g>
+      <g transform="translate(195,20)"><rect width="150" height="96" rx="8" fill="#fff" stroke="#161922" stroke-width="1.5"/><rect x="108" y="52" width="32" height="32" rx="3" fill="#d7911f"/>
+        <text x="75" y="38" font-weight="700" font-size="15">ALARM</text><text x="75" y="58" fill="#555">"cover opened!"</text>
+        <text x="75" y="130" font-family="Geist Mono" font-weight="700">seal 8 B · total 20 B</text><text x="75" y="148" fill="#555">medium: triggers action</text></g>
+      <g transform="translate(370,20)"><rect width="150" height="96" rx="8" fill="#fff" stroke="#161922" stroke-width="1.5"/><rect x="108" y="52" width="32" height="32" rx="3" fill="#d7911f"/>
+        <text x="75" y="38" font-weight="700" font-size="15">ACK</text><text x="75" y="58" fill="#555">"I did command #N"</text>
+        <text x="75" y="130" font-family="Geist Mono" font-weight="700">seal 8 B · total 24 B</text><text x="75" y="148" fill="#555">medium: must not be faked</text></g>
+      <g transform="translate(545,20)"><rect width="155" height="96" rx="8" fill="#fff" stroke="#d9412f" stroke-width="2.5"/><rect x="95" y="36" width="50" height="50" rx="4" fill="#d9412f"/>
+        <text x="62" y="38" font-weight="700" font-size="15">COMMAND</text><text x="58" y="58" fill="#555">city → meter</text><text x="58" y="74" fill="#555">ON / OFF</text>
+        <text x="77" y="130" font-family="Geist Mono" font-weight="700">seal 16 B · total 32 B</text><text x="77" y="148" fill="#555">HIGH: can black out a hospital</text></g>
+    </g>
+    <text x="360" y="195" text-anchor="middle" font-size="12" fill="#555">Bigger square = bigger seal. 96 readings a day per meter use the small one; commands are rare, so their big seal costs almost nothing.</text>
+  </svg>
+  </div>
+
+  <h3>Is a 4-byte seal really safe? Do the maths with me.</h3>
+  <div class="box eg"><span class="tag">Example · Ravi tries to guess a seal</span>
+    <p>A 4-byte seal = 32 bits = <b>4,294,967,296</b> possible values. Without the key, Ravi can only guess. Each wrong guess is caught by the guard as <span class="chip bad">TAG_FAIL</span>.</p>
+    <p>But the guard also has a <b>rate limit</b> (check #4): each meter ID gets a bucket of 8 tickets, refilled one every 5 minutes. So Ravi gets about <b>288 guesses a day</b> per meter. 4.3 billion ÷ 288 ≈ <b>40,000 years</b> to try them all (about 20,000 on average to hit one). And after 10 rate-limit hits in an hour, an alert fires: <i>FLOOD</i>.</p>
+    <p>And even if he got lucky once: one fake reading shifts <b>one bill entry</b>, and the next real reading (running total) overwrites it. Plus the witness (chapter 11) notices lies anyway.</p>
+  </div>
+  <div class="box eg"><span class="tag">Example · why commands get 16 bytes</span>
+    <p>One successful fake OFF could cut a hospital's power. That is not "a few rupees", that's lives. So commands get the full 16-byte seal: 2<sup>128</sup> ≈ 3.4 × 10<sup>38</sup> possibilities. Commands are rare (a few a day), so the extra 12 bytes cost basically nothing.</p>
+  </div>
+  <div class="box judge"><span class="tag">If a judge asks "Isn't a 4-byte tag weak?"</span>
+    <p>"It would be weak if the attacker could guess offline, millions per second. He can't: every guess must go through our gateway, which rate-limits each meter to about 288 tries a day and alerts on floods. A reading is low value and self-corrects with the next running total. High-risk commands get the full 16-byte tag. Real standards do the same: AES-CCM officially allows 4, 6, 8… 16-byte tags exactly for this trade-off."</p>
+  </div>
+  <div class="box gate"><span class="tag">GATE link</span><p><b>DM / Probability</b> (2<sup>32</sup> guessing space, expected tries = half the space) and <b>CN</b> (overhead per packet, bandwidth cost).</p></div>
+</section>
+
+<!-- ======================================================= 07 CHECKS -->
+<section class="chap">
+  <div class="kicker">Chapter 07 · The guard's 7 checks</div>
+  <h2>Cheapest check first. Like airport security.</h2>
+  <p class="lead">At the airport, they check your ticket before the body scanner. Fast checks first, slow ones only for people who passed. Our gateway checks every message in this exact order.</p>
+
+  <div class="svgwrap">
+  <svg viewBox="0 0 720 300">
+    <g font-size="12">
+      <g transform="translate(0,10)">
+        <rect x="0" y="0" width="720" height="36" rx="6" fill="#ece4d6"/>
+        <text x="14" y="23" font-weight="700">1 · Proper message?</text><text x="250" y="23" fill="#555">right size, known version and type</text><text x="706" y="23" text-anchor="end" font-family="Geist Mono" fill="#d9412f">MALFORMED · BAD_CLASS</text></g>
+      <g transform="translate(0,50)">
+        <rect x="0" y="0" width="720" height="36" rx="6" fill="#ece4d6"/>
+        <text x="14" y="23" font-weight="700">2 · Known meter?</text><text x="250" y="23" fill="#555">is this ID installed in our ward?</text><text x="706" y="23" text-anchor="end" font-family="Geist Mono" fill="#d9412f">UNKNOWN_DEVICE</text></g>
+      <g transform="translate(0,90)">
+        <rect x="0" y="0" width="720" height="36" rx="6" fill="#ece4d6"/>
+        <text x="14" y="23" font-weight="700">3 · Not blocked?</text><text x="250" y="23" fill="#555">is this meter quarantined?</text><text x="706" y="23" text-anchor="end" font-family="Geist Mono" fill="#d9412f">QUARANTINED</text></g>
+      <g transform="translate(0,130)">
+        <rect x="0" y="0" width="720" height="36" rx="6" fill="#ece4d6"/>
+        <text x="14" y="23" font-weight="700">4 · Rate limit</text><text x="250" y="23" fill="#555">has this meter got a ticket left?</text><text x="706" y="23" text-anchor="end" font-family="Geist Mono" fill="#d9412f">RATE_LIMIT</text></g>
+      <g transform="translate(0,170)">
+        <rect x="0" y="0" width="720" height="36" rx="6" fill="#ece4d6"/>
+        <text x="14" y="23" font-weight="700">5 · Not a replay?</text><text x="250" y="23" fill="#555">counter already seen / too old? (look only)</text><text x="706" y="23" text-anchor="end" font-family="Geist Mono" fill="#d7911f">DUPLICATE · TOO_OLD</text></g>
+      <g transform="translate(0,210)">
+        <rect x="0" y="0" width="720" height="36" rx="6" fill="#161922"/>
+        <text x="14" y="23" font-weight="700" fill="#fff">6 · Seal (the crypto)</text><text x="250" y="23" fill="#c7cce0">unlock + check seal: the ONLY slow step (~5 µs)</text><text x="706" y="23" text-anchor="end" font-family="Geist Mono" fill="#ff8f80">TAG_FAIL · CLONE_DETECTED</text></g>
+      <g transform="translate(0,250)">
+        <rect x="0" y="0" width="720" height="36" rx="6" fill="#ece4d6"/>
+        <text x="14" y="23" font-weight="700">7 · Makes sense?</text><text x="250" y="23" fill="#555">total never goes backwards, not impossibly high</text><text x="706" y="23" text-anchor="end" font-family="Geist Mono" fill="#d9412f">IMPLAUSIBLE</text></g>
+    </g>
+  </svg>
+  </div>
+  <p>Pass all 7 → <span class="chip ok">ACCEPTED</span>. Fail any → rejected with a <b>reason code</b> written to the logbook (a SQLite database table). Every decision is explainable: the UI shows exactly why.</p>
+
+  <figure><img src="img/s3-checks.jpg"><figcaption><b>Story page, scene 3.</b> The real packet flies through all 7 rings. The fake one (red) dies at ring 6: the seal. Behind them is the gateway tower.</figcaption></figure>
+
+  <div class="box eg"><span class="tag">Example · the 1,000-message flood (A8)</span>
+    <p>Ravi blasts 1,000 junk messages. Most fail check 1 or 2 instantly (wrong format, unknown ID). Those that use a real meter's ID burn through its 8 tickets and hit check 4. <b>Zero</b> reach check 6, the expensive one. The guard barely notices.</p>
+  </div>
+  <div class="box judge"><span class="tag">If a judge asks "How fast is your gateway?"</span>
+    <p>"Measured on one laptop core: about <b>42,900 messages per second</b>, 23 µs each, of which the seal check is 5 µs. A 5,000-meter area needs about 6 per second, so we have roughly <b>7,700× headroom</b>. Each meter costs the gateway 258 bytes of memory for its replay window."</p>
+  </div>
+  <div class="box gate"><span class="tag">GATE link</span><p><b>Algorithms</b>: ordering cheap tests first is the "fail fast" idea (like short-circuit evaluation). <b>OS</b>: the rate limiter is a <b>token bucket</b>, same as network traffic shaping in <b>CN</b>.</p></div>
+</section>
+
+<!-- ======================================================= 08 REPLAY -->
+<section class="chap">
+  <div class="kicker">Chapter 08 · Photocopies</div>
+  <h2>Replay and clones: the photocopy tricks</h2>
+  <p class="lead">A replay is a photocopy of a real, perfectly sealed message, sent again later. The seal is real, so the seal check alone can't stop it. The <b>counter</b> can.</p>
+
+  <h3>The 64-box window</h3>
+  <p>For every meter the guard remembers the <b>highest counter</b> it accepted, plus a row of <b>64 tick-boxes</b> for the most recent counters (that's just 64 bits = 8 bytes).</p>
+  <div class="svgwrap">
+  <svg viewBox="0 0 720 150">
+    <g>
+      <!-- 32 boxes shown -->
+      <g transform="translate(20,40)">
+        <rect x="0" y="0" width="680" height="34" rx="4" fill="#ece4d6"/>
+      </g>
+    </g>
+    <g font-family="Geist Mono" font-size="10" text-anchor="middle">
+      <g id="bx">
+      </g>
+    </g>
+    <g fill="#1c9a68">
+      <rect x="24" y="44" width="17" height="26" rx="2"/><rect x="45" y="44" width="17" height="26" rx="2"/><rect x="66" y="44" width="17" height="26" rx="2"/><rect x="87" y="44" width="17" height="26" rx="2"/><rect x="108" y="44" width="17" height="26" rx="2"/><rect x="129" y="44" width="17" height="26" rx="2"/><rect x="150" y="44" width="17" height="26" rx="2"/><rect x="171" y="44" width="17" height="26" rx="2"/><rect x="192" y="44" width="17" height="26" rx="2"/><rect x="213" y="44" width="17" height="26" rx="2"/><rect x="234" y="44" width="17" height="26" rx="2"/><rect x="255" y="44" width="17" height="26" rx="2"/><rect x="276" y="44" width="17" height="26" rx="2"/><rect x="297" y="44" width="17" height="26" rx="2"/><rect x="318" y="44" width="17" height="26" rx="2"/><rect x="339" y="44" width="17" height="26" rx="2"/><rect x="360" y="44" width="17" height="26" rx="2"/><rect x="381" y="44" width="17" height="26" rx="2"/><rect x="402" y="44" width="17" height="26" rx="2"/><rect x="444" y="44" width="17" height="26" rx="2"/><rect x="465" y="44" width="17" height="26" rx="2"/><rect x="486" y="44" width="17" height="26" rx="2"/><rect x="507" y="44" width="17" height="26" rx="2"/><rect x="528" y="44" width="17" height="26" rx="2"/><rect x="570" y="44" width="17" height="26" rx="2"/><rect x="591" y="44" width="17" height="26" rx="2"/><rect x="612" y="44" width="17" height="26" rx="2"/><rect x="633" y="44" width="17" height="26" rx="2"/><rect x="675" y="44" width="17" height="26" rx="2"/>
+    </g>
+    <g fill="#fffaf2" stroke="#9aa0ad"><rect x="423" y="44" width="17" height="26" rx="2"/><rect x="549" y="44" width="17" height="26" rx="2"/><rect x="654" y="44" width="17" height="26" rx="2"/></g>
+    <text x="683" y="30" text-anchor="middle" font-size="11" font-weight="700">#930</text><path d="M683 33 V42" stroke="#161922"/>
+    <text x="40" y="30" font-size="11" fill="#555">← older</text>
+    <text x="20" y="100" font-size="11.5"><tspan font-weight="700" fill="#1c9a68">Green</tspan> = accepted already. <tspan font-weight="700">White</tspan> = not arrived yet (lost or late). A late #927 is still welcome; a copy of #929 is not.</text>
+    <text x="20" y="122" font-size="11.5">Older than 64 behind the highest (#866 or below)? <tspan font-family="Geist Mono" fill="#d7911f" font-weight="700">TOO_OLD</tspan>. Same counter, same bytes? <tspan font-family="Geist Mono" fill="#d7911f" font-weight="700">DUPLICATE</tspan> (dropped quietly).</text>
+    <text x="20" y="144" font-size="11" fill="#777">(drawing shows the last 32 of the 64 boxes)</text>
+  </svg>
+  </div>
+
+  <div class="box eg"><span class="tag">Example · A4, yesterday's reading</span>
+    <p>Yesterday at 2 a.m. meter #17 sent message #840 showing a low total. Today Ravi resends it. The guard's highest for #17 is #930. 930 − 840 = 90, more than 64 behind → <span class="chip amb">TOO_OLD</span>. If he resends today's #929 instead: box 929 is already green → <span class="chip amb">DUPLICATE</span>. In the app, both are counted in <b>"Replays / dupes"</b>.</p>
+  </div>
+
+  <h3>Two important details (judges like these)</h3>
+  <ul>
+    <li><b>Boxes are ticked only AFTER the seal is verified.</b> Otherwise Ravi could send a fake #931 with a bad seal, tick box 931, and then the real #931 would be refused. We look at the box in check 5, but only tick it after check 6 passes.</li>
+    <li><b>It is not a waiting window.</b> Readings are never resent, so if #928 is lost we don't wait for it (that would freeze forever). We just move on; the running total heals the bill.</li>
+  </ul>
+
+  <h3>Clone detection</h3>
+  <p>Each ticked box also remembers a 4-byte fingerprint of the message. If the same counter arrives again with a <b>valid seal but different content</b>, that means two devices have the same key: someone copied a meter's key into a second device. → <span class="chip bad">CLONE_DETECTED</span>, meter quarantined.</p>
+
+  <div class="box gate"><span class="tag">GATE link</span><p><b>CN</b>: this is the <b>sliding window</b> idea, exactly the anti-replay window used by IPsec. Compare it with Go-Back-N / Selective Repeat windows, which wait and resend; ours never waits.</p></div>
+</section>
+
+<!-- ======================================================= 09 RATCHET -->
+<section class="chap">
+  <div class="kicker">Chapter 09 · The key that changes itself</div>
+  <h2>Steal today's key, still can't read yesterday.</h2>
+  <p class="lead">Every 96 messages (96 × 15 min = about one day), the meter blends its current key into a new one and <b>deletes the old one forever</b>. This is called a <b>key ratchet</b>. A ratchet only turns one way.</p>
+
+  <div class="svgwrap">
+  <svg viewBox="0 0 720 150">
+    <g font-size="13" text-anchor="middle">
+      <g transform="translate(20,30)"><rect width="120" height="56" rx="8" fill="#ece4d6" stroke="#9aa0ad"/><text x="60" y="26" font-weight="700" fill="#9aa0ad">Key · day 1</text><text x="60" y="44" font-size="11" fill="#9aa0ad">deleted</text><path d="M10 10 L110 46" stroke="#d9412f" stroke-width="3"/></g>
+      <text x="165" y="64" font-size="11" fill="#555">HKDF →</text>
+      <g transform="translate(200,30)"><rect width="120" height="56" rx="8" fill="#ece4d6" stroke="#9aa0ad"/><text x="60" y="26" font-weight="700" fill="#9aa0ad">Key · day 2</text><text x="60" y="44" font-size="11" fill="#9aa0ad">deleted</text><path d="M10 10 L110 46" stroke="#d9412f" stroke-width="3"/></g>
+      <text x="345" y="64" font-size="11" fill="#555">HKDF →</text>
+      <g transform="translate(380,30)"><rect width="120" height="56" rx="8" fill="#138fc2"/><text x="60" y="26" font-weight="700" fill="#fff">Key · day 3</text><text x="60" y="44" font-size="11" fill="#e6f6ff">in the meter now</text></g>
+      <text x="525" y="64" font-size="11" fill="#555">HKDF →</text>
+      <g transform="translate(560,30)"><rect width="140" height="56" rx="8" fill="#fff" stroke="#138fc2" stroke-dasharray="5 4"/><text x="70" y="26" font-weight="700" fill="#138fc2">Key · day 4</text><text x="70" y="44" font-size="11" fill="#555">not made yet</text></g>
+    </g>
+    <text x="360" y="125" text-anchor="middle" font-size="12" fill="#555">Day 3's key can make day 4's key, but it can never go backwards to day 1 or day 2. One-way, like toothpaste.</text>
+  </svg>
+  </div>
+
+  <div class="box samuel"><span class="tag">Samuel was confused here, and it's a good confusion</span>
+    <p>Samuel asked whether the self-changing key kicks in when the thief runs a mile away with the stolen meter. No, bro: it's not about <b>distance</b>, it's about <b>time</b>. The key changes every 96 messages, wherever the meter is.</p>
+    <p>Why it matters: say Ravi has been <b>recording</b> Meena's radio messages for a month, hoping to unlock them later. Then he steals her meter on day 30 and pulls out the key. That key is day 30's key. All the recordings from days 1–29 were locked with keys that <b>no longer exist anywhere in the meter</b>. Useless. This is called <b>forward secrecy</b>.</p>
+  </div>
+  <p><b>How does the gateway keep up?</b> No clock, no GPS, no extra bytes. The epoch is just <code>counter ÷ 96</code>. The gateway sees the counter in the header, so it knows which day-key to use and makes it from the master.</p>
+  <div class="box gate"><span class="tag">GATE link</span><p><b>CN</b>: forward secrecy, key derivation. <b>DSA</b>: one-way (hash-based) functions.</p></div>
+</section>
+
+<!-- ======================================================= 10 TAMPER -->
+<section class="chap">
+  <div class="kicker">Chapter 10 · Samuel's tamper switch</div>
+  <h2>Open the cover → the key is gone. Instantly.</h2>
+  <p class="lead">This closes the weak spot Round 1 admitted. Ravi's plan: unscrew the meter, read the key out of the chip, then make fake readings forever. Our answer: <b>the moment the cover opens, there is nothing left to steal.</b></p>
+
+  <div class="svgwrap">
+  <svg viewBox="0 0 720 190">
+    <g font-size="12" text-anchor="middle">
+      <g transform="translate(10,10)"><rect width="160" height="120" rx="10" fill="#e8ecf2" stroke="#161922" stroke-width="1.5"/><rect x="20" y="16" width="120" height="34" rx="3" fill="#9fe3a0"/><text x="80" y="39" font-family="Geist Mono" font-weight="700">04219.3</text><rect x="45" y="70" width="70" height="30" rx="4" fill="#1c9a68"/><text x="80" y="90" fill="#fff" font-weight="700" font-family="Geist Mono">KEY</text>
+        <text x="80" y="152" font-weight="700">1 · Normal</text><text x="80" y="168" fill="#555">key inside the chip</text></g>
+      <text x="190" y="75" font-size="24">→</text>
+      <g transform="translate(215,10)"><rect width="160" height="120" rx="10" fill="#e8ecf2" stroke="#161922" stroke-width="1.5"/><path d="M10 120 L-20 150" stroke="#d9412f" stroke-width="3"/><rect x="45" y="70" width="70" height="30" rx="4" fill="#d7911f"/><text x="80" y="90" fill="#fff" font-weight="700" font-family="Geist Mono">ALARM</text><text x="80" y="40" font-weight="700" fill="#d9412f">COVER OPEN</text>
+        <text x="80" y="152" font-weight="700">2 · Switch fires</text><text x="80" y="168" fill="#555">seals one last ALARM (8 B seal)</text></g>
+      <text x="395" y="75" font-size="24">→</text>
+      <g transform="translate(420,10)"><rect width="140" height="120" rx="10" fill="#e8ecf2" stroke="#161922" stroke-width="1.5"/><rect x="35" y="70" width="70" height="30" rx="4" fill="#d9412f"/><text x="70" y="90" fill="#fff" font-weight="700" font-family="Geist Mono">WIPED</text>
+        <text x="70" y="152" font-weight="700">3 · Keys wiped</text><text x="70" y="168" fill="#555">reading key + command key</text></g>
+      <text x="580" y="75" font-size="24">→</text>
+      <g transform="translate(600,10)"><rect width="110" height="120" rx="10" fill="#0b1028"/><text x="55" y="50" fill="#ff8f80" font-weight="700" font-family="Geist Mono" font-size="10">QUARANTINED</text><text x="55" y="70" fill="#9aa3c4" font-size="10" font-family="Geist Mono">COVER_OPEN</text>
+        <text x="55" y="152" font-weight="700">4 · Gateway</text><text x="55" y="168" fill="#555">blocks the meter</text></g>
+    </g>
+  </svg>
+  </div>
+
+  <figure><img src="img/s1-cover-open.jpg"><figcaption><b>Story page, scene 1.</b> Scroll a little and the meter's terminal cover swings open. The chip label flips from KEY to <b style="color:var(--red)">WIPED</b>, and the note says "tamper switch fires, last ALARM sent · a stolen meter holds nothing to copy".</figcaption></figure>
+
+  <div class="box samuel"><span class="tag">Samuel's push</span>
+    <p>Samuel kept asking the question that matters: <i>"What if he manually comes and steals the key? Breaks into my house and steals the meter?"</i> The answer became a <b>layered defence</b>, each layer covering the one before:</p>
+    <ol>
+      <li><b>Tamper switch</b>: opening the cover wipes the keys and sends a sealed ALARM → quarantined (A10, "instant").</li>
+      <li><b>Key ratchet</b>: even a key pulled out somehow can't unlock old recordings (chapter 09).</li>
+      <li><b>One key = one meter</b>: it can't fake any other house.</li>
+      <li><b>Witness</b>: if he somehow keeps a working key and lies, physics catches him (chapter 11).</li>
+      <li><b>Clone detection</b>: if he copies the key into a second box, the guard sees two different messages with the same counter.</li>
+    </ol>
+    <p>In the app, any house's inspector has an <b>"Open cover"</b> button to show this live.</p>
+  </div>
+  <div class="box judge"><span class="tag">If a judge asks "Can't a thief open it without triggering the switch?"</span>
+    <p>"A skilled one might, which is exactly why the switch is not our only layer. Assume he gets the key out cleanly: it can't read old traffic (ratchet), it can't fake other meters (per-device key), and the moment he under-reports, the transformer witness sees energy going missing under his pole. Defence in depth."</p>
+  </div>
+</section>
+
+<!-- ======================================================= 11 WITNESS -->
+<section class="chap">
+  <div class="kicker">Chapter 11 · The killer feature</div>
+  <h2>Physics doesn't care if your key is valid.</h2>
+  <p class="lead">Attack A7, the rigged meter, is the scary one: Ravi has a <b>real key</b>, so every lying message is perfectly sealed. All 7 checks pass. Crypto says "valid ✅". How do we catch him?</p>
+
+  <h3>The witness on the pole</h3>
+  <p>The transformer on the pole measures how much electricity it <b>sent out</b> to its 15 houses. Electricity can't vanish (energy is conserved), it only leaks a bit as heat in the wires (<b>line loss</b>, about 2.5–5%). So every hour:</p>
+  <div class="box" style="background:#161922;color:#fff;text-align:center;font-family:var(--mono);font-size:12pt">missing = energy sent by transformer − Σ what the 15 houses reported − expected loss</div>
+
+  <div class="svgwrap">
+  <svg viewBox="0 0 720 240">
+    <g transform="translate(20,20)">
+      <rect x="40" y="0" width="6" height="190" fill="#6b6f7a"/><rect x="74" y="0" width="6" height="190" fill="#6b6f7a"/><rect x="30" y="50" width="60" height="44" rx="4" fill="#8e96a3" stroke="#161922"/>
+      <text x="60" y="215" text-anchor="middle" font-weight="700" font-size="13">Transformer</text>
+      <text x="60" y="232" text-anchor="middle" font-size="11" fill="#555">"I sent 100 units"</text>
+    </g>
+    <g font-size="11" text-anchor="middle">
+      <g transform="translate(170,30)">
+        <g fill="#c9a77f"><rect x="0" y="0" width="34" height="30"/><rect x="44" y="0" width="34" height="30"/><rect x="132" y="0" width="34" height="30"/><rect x="176" y="0" width="34" height="30"/><rect x="0" y="60" width="34" height="30"/><rect x="44" y="60" width="34" height="30"/><rect x="88" y="60" width="34" height="30"/><rect x="132" y="60" width="34" height="30"/><rect x="176" y="60" width="34" height="30"/></g>
+        <rect x="88" y="0" width="34" height="30" fill="#d9412f"/><text x="105" y="20" fill="#fff" font-weight="700">#17</text>
+        <text x="105" y="120" font-size="12" fill="#555">15 houses report: 70 + Ravi's fake "4 instead of 30"</text>
+      </g>
+      <g transform="translate(430,20)">
+        <rect x="0" y="0" width="270" height="180" rx="10" fill="#fffaf2" stroke="#e2d8c6"/>
+        <text x="20" y="34" text-anchor="start" font-size="13" font-weight="700">The witness does the maths</text>
+        <text x="20" y="62" text-anchor="start" font-family="Geist Mono" font-size="12">sent           100.0</text>
+        <text x="20" y="84" text-anchor="start" font-family="Geist Mono" font-size="12">reported   −    74.0</text>
+        <text x="20" y="106" text-anchor="start" font-family="Geist Mono" font-size="12">loss ~4%   −     4.0</text>
+        <path d="M20 116 H250" stroke="#161922"/>
+        <text x="20" y="140" text-anchor="start" font-family="Geist Mono" font-size="13" font-weight="700" fill="#d9412f">MISSING         22.0</text>
+        <text x="20" y="164" text-anchor="start" font-size="11.5" fill="#555">Whose readings dropped to match? → #17</text>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <h3>Finding the liar: the trust score</h3>
+  <p>A gap tells us <b>something</b> is wrong under this pole, not <b>who</b>. So each hour the witness compares each meter against its own history: the meter whose readings suddenly dropped in a way that matches the missing energy gets "blamed" with a share. Every meter has a <b>trust score from 0 to 100</b>:</p>
+  <div class="svgwrap">
+  <svg viewBox="0 0 720 90">
+    <rect x="20" y="20" width="136" height="26" fill="#d9412f"/><rect x="156" y="20" width="136" height="26" fill="#d7911f"/><rect x="292" y="20" width="408" height="26" fill="#1c9a68"/>
+    <g font-family="Geist Mono" font-size="11"><text x="20" y="62">0</text><text x="150" y="62">20</text><text x="286" y="62">40</text><text x="690" y="62">100</text></g>
+    <g font-size="12" font-weight="700" fill="#fff"><text x="34" y="38">QUARANTINED</text><text x="176" y="38">SUSPECT</text><text x="460" y="38">TRUSTED</text></g>
+    <text x="20" y="84" font-size="11" fill="#555">Blame pushes it down fast; clean hours bring it back up slowly. Below 40: "send an inspector". Below 20: quarantined, its readings are refused at the gateway.</text>
+  </svg>
+  </div>
+
+  <figure><img src="img/s4-witness.jpg"><figcaption><b>Story page, scene 4.</b> One pole, 15 houses. The gauge shows energy SENT by the transformer vs REPORTED by the houses. The red house is the liar.</figcaption></figure>
+</section>
+
+<section>
+  <h3>See it live in the app</h3>
+  <figure><img src="img/c4-inspector-17.jpg"><figcaption><b>Control room, live demo.</b> We told house #17 (W1-T2-H02) to hide 70% of its usage. Crypto accepted every lying message. At 08:30 the alert "Theft suspected: send an inspector" appeared; at 09:30 "Quarantined (trust low)". The inspector shows <b>5/100 trust · QUARANTINED (TRUST_LOW)</b>, and its latest messages are now refused with QUARANTINED.</figcaption></figure>
+  <figure><img src="img/c5-transformer.jpg"><figcaption><b>Click a transformer</b> (here W1-T2) and you see its hourly verdict: energy sent vs reported, expected loss, and how much is missing. After #17 is quarantined the numbers line up again.</figcaption></figure>
+
+  <h3>Measured results (Phase 8 bench, not guesses)</h3>
+  <table>
+    <tr><th>Situation</th><th>Result</th></tr>
+    <tr><td>1 thief hiding 70%</td><td><span class="ok">Named in 100% of runs</span>, avg ~8.7 h. Transformer flagged ~7.7 h.</td></tr>
+    <tr><td>2 thieves on one pole</td><td><span class="ok">100% named</span>, transformer flagged ~4.3 h.</td></tr>
+    <tr><td>5 thieves colluding</td><td><span class="amb">53% named</span>; transformer still flagged 100%.</td></tr>
+    <tr><td>10 or 15 thieves</td><td><span class="amb">40% named</span>; transformer still flagged 100%.</td></tr>
+    <tr><td>Thief hides 50%+</td><td>Named (8–16 h).</td></tr>
+    <tr><td>Thief hides 30–40%</td><td>Transformer flagged; the person not always named in 24 h.</td></tr>
+    <tr><td>Thief hides only 10–20%</td><td><span class="bad">Sometimes not caught in 24 h</span> (hides inside normal noise). Honest limit.</td></tr>
+    <tr><td>Honest city, a week, sun + rain</td><td><span class="ok">0 false alarms</span>, 0 innocents blamed (13,440 meter-days). Rain marks ~18% of hours UNCERTAIN instead of guessing.</td></tr>
+  </table>
+  <div class="box bro"><span class="tag">Bro, the honest limits are a strength</span>
+    <p>When many thieves on one pole lie together, the blame spreads and we can't always say <b>who</b>. But the transformer is <b>always</b> flagged, so the company sends an inspector to that street. Showing where your system breaks, with a graph, makes judges trust everything else you say.</p>
+  </div>
+  <h4>Other verdicts you'll see</h4>
+  <p><span class="chip ok">CLEAN</span> numbers add up. <span class="chip bad">THEFT</span> energy missing and a meter blamed. <span class="chip amb">UNMETERED</span> energy missing but no meter's readings dropped: someone hooked a wire straight onto the line (try "Add illegal hook" on a transformer). <span class="chip amb">MIXED</span> both. <span class="chip">UNCERTAIN</span> too many readings were lost this hour, so we refuse to judge (no false alarm). <span class="chip">INCOMPLETE</span> not enough data yet.</p>
+  <div class="box gate"><span class="tag">GATE link</span><p>Not a core GATE topic, but it's the <b>conservation / balance equation</b> idea, and the trust score is an <b>exponential moving average</b> (signals, also used in OS CPU-burst prediction: τ<sub>n+1</sub> = αt<sub>n</sub> + (1−α)τ<sub>n</sub>. That one <b>is</b> on GATE OS!).</p></div>
+</section>
+
+<!-- ======================================================= 12 COMMANDS -->
+<section class="chap">
+  <div class="kicker">Chapter 12 · Commands that can't be abused</div>
+  <h2>Authenticated ≠ safe.</h2>
+  <p class="lead">Crypto proves <b>who</b> sent a command. It can't prove the command is <b>sensible</b>. If Ravi hacks the control room itself, he has the real keys, and every OFF he sends is perfectly sealed. So we add rules that work even then.</p>
+
+  <h3>Rules inside the meter (the "safety envelope")</h3>
+  <ul>
+    <li><b>Expiry:</b> every command carries a "valid until" minute. Late → refused <span class="chip amb">EXPIRED</span>. Stops a recorded OFF being replayed hours later (A5).</li>
+    <li><b>Fresh counter:</b> an older command number than one already used → <span class="chip amb">REPLAY</span>.</li>
+    <li><b>Max 4 switches per hour</b> → <span class="chip amb">TOO_MANY_SWITCHES</span>. Stops someone flicking a house on/off to damage appliances.</li>
+    <li><b>Two-person rule for critical buildings</b> (hospital, traffic signals, water pump): OFF needs a <b>second, different operator</b> within 10 minutes → otherwise <span class="chip amb">NEEDS_SECOND_KEY</span> / <span class="chip amb">BAD_CONFIRM</span>.</li>
+  </ul>
+  <p>The meter answers every command with a sealed <b>ACK</b> ("I did command #N, relay is now OFF"), so the control room knows the real state. If no ACK comes back, the command is resent until it either arrives or expires: that's <b>Stop-and-Wait</b>.</p>
+
+  <h3>The circuit breaker in each ward gateway</h3>
+  <p>Like the trip switch in your house that cuts power when too much flows, our gateway "trips" when too many OFFs flow. Per ward: <b>at most 5% of its 60 homes = 3 OFFs per 10 minutes</b> (9 across the city). Everything beyond is <b>HELD</b> for a human supervisor and an alert fires. Switching back ON goes in <b>batches of 6 per ward</b> (18 city-wide), so the grid isn't hit by everything turning on at once.</p>
+
+  <div class="svgwrap">
+  <svg viewBox="0 0 720 170">
+    <g font-size="12">
+      <rect x="10" y="40" width="170" height="70" rx="8" fill="#161922"/><text x="95" y="70" text-anchor="middle" fill="#fff" font-weight="700">Hacked control room</text><text x="95" y="90" text-anchor="middle" fill="#ff8f80" font-family="Geist Mono">180 × sealed OFF</text>
+      <path d="M180 75 H250" stroke="#161922" stroke-width="2"/><path d="M250 30 L330 60 V90 L250 120 Z" fill="#138fc2"/><text x="290" y="80" text-anchor="middle" fill="#fff" font-weight="700" font-size="11">BREAKER</text>
+      <path d="M330 65 H430" stroke="#1c9a68" stroke-width="3"/><text x="440" y="60" font-weight="700" fill="#1c9a68">9 sent (3 per ward)</text><text x="440" y="76" fill="#555">→ 6 homes actually dark (hospital refused)</text>
+      <path d="M330 90 H430" stroke="#d7911f" stroke-width="3"/><text x="440" y="100" font-weight="700" fill="#d7911f">171 HELD for a supervisor</text><text x="440" y="116" fill="#555">+ MASS_DISCONNECT_BLOCKED alert per ward</text>
+    </g>
+    <text x="10" y="158" font-size="12" fill="#555">Without the breaker: 180 buildings including a hospital go dark. With it: 6 homes, and humans are alerted instantly.</text>
+  </svg>
+  </div>
+  <figure><img src="img/c7-attack-card.jpg"><figcaption><b>Attack card A6</b> (press "Mass blackout" in the simulation strip). STOPPED · gateway SEND 9, HELD 171, houses dark 6 · three MASS_DISCONNECT_BLOCKED (one per ward) · time to stop: instant · stopped by Phase 5: circuit breaker + two-person rule.</figcaption></figure>
+  <div class="box gate"><span class="tag">GATE link</span><p><b>CN</b>: Stop-and-Wait ARQ (send, wait for ACK, resend on timeout). <b>OS</b>: the breaker is <b>rate limiting</b> / admission control; the two-person rule is like requiring two locks (separation of privilege).</p></div>
+</section>
+
+<!-- ======================================================= 13 WARDS -->
+<section class="chap">
+  <div class="kicker">Chapter 13 · Phase 10b</div>
+  <h2>Three ward gateways, not one.</h2>
+  <p class="lead">Samuel said it straight: <i>"Bro, Jayanagar is so big. 64 meters per gateway? In real life what if it's very big?"</i> Right. One gateway for the whole city is one point of failure and not how real grids work. So each ward got its own guard.</p>
+
+  <figure><img src="img/c2-overview.jpg"><figcaption><b>Control room, overview.</b> Three wards (Jayanagar on top, Koramangala bottom-left, Indiranagar bottom-right), each with its own gateway tower, all linked to the control room in the middle. Light packets fly house → pole → ward gateway.</figcaption></figure>
+
+  <ul>
+    <li>Each ward gateway is a full, independent guard: its own 7 checks, its own replay windows, its own rate limits, its own circuit breaker. 64 devices each (60 houses + 4 transformers).</li>
+    <li><b>Kill one</b> (SIMULATION strip → "Kill a gateway") and only that ward goes blind. The other two keep working normally.</li>
+    <li>Messages from a dead ward get the verdict <code>NO_GATEWAY</code>. It is <b>not</b> logged as a rejection (nobody attacked anything, the guard is just gone), and a <b>GATEWAY_DOWN</b> alert fires: "A ward gateway stopped answering".</li>
+    <li>When it comes back, nothing is lost: the next reading carries the full running total. The witness marks the blind hours UNCERTAIN instead of shouting "theft".</li>
+  </ul>
+  <figure><img src="img/c6-gateway-down.jpg"><figcaption><b>Koramangala's gateway killed.</b> Its tower goes grey, the trunk line turns red-dashed, the label says "OFFLINE · ward blind", the Ward gateways panel shows "1 OFFLINE", and the alert appears top-right. Jayanagar and Indiranagar keep checking every message.</figcaption></figure>
+
+  <h3>How a real city would scale</h3>
+  <p>A real ward has tens of thousands of meters. Radio reach is short, so a real ward needs <b>many gateways</b> (one every few streets). Each meter has one <b>home gateway</b> (so its replay window lives in one place). Gateways never hold the city master key: each gets an <b>area key</b> <code>= HKDF(city_master, gateway_id)</code>, so a stolen gateway exposes only its own area. 10,000 meters ≈ 2.6 MB of gateway memory. That's <b>Phase 12</b>, after the hackathon basics work.</p>
+  <div class="box gate"><span class="tag">GATE link</span><p><b>DBMS</b>: this is <b>horizontal partitioning (sharding)</b>: split the data by ward, each shard independent. Add gateways to grow. Also <b>fault isolation</b>: one failure doesn't take down everything.</p></div>
+</section>
+
+<!-- ======================================================= 14 NETWORK -->
+<section class="chap">
+  <div class="kicker">Chapter 14 · Bad network days</div>
+  <h2>Rain, drops, blackouts: heal quietly, don't panic.</h2>
+  <p class="lead">Real radio networks are messy. Messages get lost, arrive late, arrive twice, or get a bit flipped by noise. Our pretend network (the "lossy link") does all of this on purpose, so our demo is honest.</p>
+  <table>
+    <tr><th>Network problem</th><th>What the guard does</th></tr>
+    <tr><td>Message lost</td><td>Nothing to do. The next reading's running total fills the gap.</td></tr>
+    <tr><td>Message late (out of order)</td><td>Still inside the 64-box window? Accepted normally.</td></tr>
+    <tr><td>Message arrives twice</td><td><span class="chip amb">DUPLICATE</span>, dropped quietly. No alert.</td></tr>
+    <tr><td>Bit flipped by noise</td><td>Seal fails → <span class="chip bad">TAG_FAIL</span>. One-off TAG_FAILs are normal noise, no alert. Only <b>patterns</b> raise alerts.</td></tr>
+    <tr><td>Radio dead for 2 hours (A9)</td><td>Readings in those hours are lost, but the first one after has the full total: <b>bill matches the meter exactly</b>. An OFF sent just before the blackout arrives 2 h late → meter refuses it as <span class="chip amb">EXPIRED</span>. Witness says UNCERTAIN, not theft.</td></tr>
+  </table>
+  <div class="box bro"><span class="tag">Bro, why "only patterns raise alerts" matters</span>
+    <p>If every lost message woke someone up, the control room would ignore alerts within a day (alarm fatigue). So: single glitches are healed silently; alerts are for things a human must act on. That's why the empty alerts panel says <i>"All quiet. Single glitches are healed silently; only patterns raise alerts."</i></p>
+  </div>
+  <div class="box warn"><span class="tag">Honest scope</span>
+    <p>A9 is a meter-to-gateway blackout. A queue for gateway-to-cloud sync is <b>not built</b>; the A9 card says so itself. "Cut network" in the app simulates the radio link going down.</p>
+  </div>
+  <div class="box gate"><span class="tag">GATE link</span><p><b>CN</b>: our link behaves like <b>UDP</b>: no delivery guarantee, no ordering. We build the reliability we need on top (running totals for readings, ACK + resend for commands).</p></div>
+</section>
+
+<!-- ======================================================= 15 APP TOUR -->
+<section class="chap">
+  <div class="kicker">Chapter 15 · The app</div>
+  <h2>Every screen, every button, every number.</h2>
+  <p class="lead">The app has three tabs at the top: <b>01 · Story</b>, <b>02 · Control room</b>, <b>03 · Proof</b>. Top-left is our logo. Top-right shows the <b>simulated clock</b> ("Day 24 · 08:00") and a green <b>LIVE</b> dot = the browser is connected to our backend.</p>
+
+  <h3>01 · Story (the intro judges see first)</h3>
+  <p>A 3D Bengaluru at dusk. <b>One scroll flick, one swipe or one ↓ key = exactly one scene</b>; the dots on the right show where you are (click a dot to jump). The camera follows one reading on its journey. Five scenes:</p>
+  <div class="two">
+    <figure><img src="img/s0-hero.jpg"><figcaption><b>Scene 1 · "Every meter keeps a secret."</b> A real-looking smart meter on a house wall. The LCD counts kWh live, the LED blinks.</figcaption></figure>
+    <figure><img src="img/s2-bytes.jpg"><figcaption><b>Scene 2 · The packet.</b> The 16 byte tiles with their real hex, coloured by job: header, locked total, seal.</figcaption></figure>
+  </div>
+  <div class="two">
+    <figure><img src="img/s3-checks.jpg"><figcaption><b>Scene 3 · The 7 checks.</b> Real packet passes; the fake dies at the seal ring.</figcaption></figure>
+    <figure><img src="img/s4-witness.jpg"><figcaption><b>Scene 4 · The witness.</b> Pole + 15 houses; sent vs reported gauge; the liar glows red.</figcaption></figure>
+  </div>
+  <figure><img src="img/s5-final.jpg"><figcaption><b>Scene 5 · "180 homes. 12 transformers. 3 ward gateways. Watching."</b> Press <b>Enter the control room →</b>.</figcaption></figure>
+</section>
+
+<section>
+  <h3>02 · Control room</h3>
+  <figure><img src="img/c2-overview.jpg"><figcaption>Left rail = numbers. Middle = the live 3D city. Right rail = alerts + logbook. Bottom = the orange SIMULATION strip.</figcaption></figure>
+
+  <h4>The left rail, top to bottom</h4>
+  <div class="btnrow">
+    <div class="k">Verified</div><div><b>The big green number</b> (the "1 lakh something" one). It counts <b>every message that passed all 7 checks</b> since the city started. 180 houses + 12 transformers = 192 devices × 96 messages a day ≈ <b>18,000 accepted per day</b>. So "4,08,569" on Day 24 just means ~23 simulated days of honest readings. It grows forever; that's normal.</div>
+    <div class="k">Rejected</div><div>Messages that failed one of the 7 checks: attacks + network noise (bit flips). A dead gateway's messages are <b>not</b> counted here.</div>
+    <div class="k">Replays / dupes</div><div>DUPLICATE + TOO_OLD: photocopies of messages already accepted (network doubles or replay attacks).</div>
+    <div class="k">Alerts</div><div>How many alerts for humans have fired.</div>
+    <div class="k">16 B / msg</div><div>Reminder of our reading size.</div>
+    <div class="k">Ward gateways</div><div>"3 ONLINE": each ward, its 64 meters, and status: <i>ok</i>, <i>1 quar.</i> (one meter quarantined) or <i>offline</i>.</div>
+    <div class="k">Meter trust</div><div>A bar for all 180 homes, then counts: <b>trusted / suspect / quarantined / off</b> (off = relay switched OFF).</div>
+    <div class="k">Transformer witness</div><div>One row per transformer (W1-T1 = ward 1, transformer 1). Dark blue bar = energy <b>sent</b>, light blue = energy <b>reported</b> by its houses. They should match. Right side: CLEAN / UNCERTAIN / THEFT / UNMETERED. Click a row to inspect that transformer.</div>
+    <div class="k">Command centre</div><div>Circuit breaker status: <b>BREAKER ARMED</b> (normal) or tripped; "Max 9 OFFs per 10 min · ONs in batches of 18". When it trips, a <b>supervisor release</b> button appears so a human can let held commands through.</div>
+  </div>
+
+  <h4>The right rail</h4>
+  <div class="btnrow">
+    <div class="k">Theft cases</div><div><b>The payoff panel.</b> When a transformer keeps sending more energy than its homes report, a case opens. Each case shows 5 steps: <b>Transformer flagged → Homes observed (3–5 days) → Suspect named → Inspector needed → Quarantined</b>, with the named homes and how far below their usual they are. "Open case file" shows each home's reported-vs-usual bars day by day. Homes not named yet are listed as "still watched".</div>
+    <div class="k">Alerts for humans</div><div>Only things a person must act on, each with an icon, who, what happened and <b>what to do</b> (e.g. "→ Inspector visit required"): theft suspected, quarantined, a ward gateway stopped answering, mass-disconnect blocked, floods. Click an alert to fly to that building.</div>
+    <div class="k">Gateway logbook</div><div>Every decision, newest first: time, device number, message type, verdict (green ACCEPTED, red rejections, amber witness). Devices 9001–9012 are the 12 transformers; 1–180 are houses. The <b>All / Rejections</b> button filters to only rejections.</div>
+  </div>
+
+  <h4>The 3D city</h4>
+  <p>Each street = one transformer + 15 buildings. Lit windows = power ON, dark = OFF. The coloured band on each roof is that meter's trust (cyan trusted → amber suspect → red quarantined). Homes that need an inspector or are quarantined also carry a chip on the map ("⚑ Inspector needed", "⛔ Quarantined"). Little lights flying along the cables are real messages. Each gateway tower flashes its ring 6 when it rejects a fake. The <b>Map key</b> (top-left of the city) explains every colour. Drag to rotate, scroll to zoom, click anything to inspect.</p>
+  <div class="two">
+    <figure><img src="img/r13-01-skip-5-days-summary.jpg"><figcaption><b>After "Skip 5 days"</b> with 5 homes on W1-T2 hiding 20%: 4 named and quarantined, <b>0 innocents blamed</b>, 1 case still open (the 5th home is still being watched).</figcaption></figure>
+    <figure><img src="img/r13-02-case-file.jpg"><figcaption><b>The case file.</b> The 5 steps with times, missing kWh, and each named home's reported-vs-usual bars, day by day.</figcaption></figure>
+  </div>
+  <figure><img src="img/r13-03-show-the-truth.jpg"><figcaption><b>Show the truth (audience only).</b> The banner and the label over W1-T2 reveal the 5 rigged meters the guard cannot see directly.</figcaption></figure>
+  <p>If the hospital is waiting for its second approver, a banner says so and <b>the city clock holds for up to 90 real seconds</b>, so operator 2 can approve at demo speed.</p>
+</section>
+
+<section>
+  <h4>Click a building → the inspector</h4>
+  <figure><img src="img/c4-inspector-17.jpg"><figcaption>House #17's inspector: trust bar, status, relay, verified total, latest decisions, and buttons.</figcaption></figure>
+  <div class="btnrow">
+    <div class="k">Switch OFF / ON</div><div>Send a real, sealed command through the whole pipeline (breaker → meter → sealed ACK). The toast shows the result, e.g. DONE or HELD.</div>
+    <div class="k">Approve as operator 2</div><div>Appears only for a critical building (hospital, signal, pump) after operator 1 asked for OFF: the two-person rule.</div>
+    <div class="k sim">Rig meter (hide 70%)</div><div><b>Simulation only.</b> Makes this house lie like Ravi. Crypto will accept it; watch the witness catch it in a few simulated hours. Button becomes "Stop stealing".</div>
+    <div class="k sim">Open cover</div><div><b>Simulation only.</b> Fires the tamper switch: key wiped, ALARM sent, quarantined.</div>
+    <div class="k sim">Add illegal hook</div><div>(On a <b>transformer's</b> inspector.) Hooks a 1.5 kW wire straight onto the line: no meter sees it, the witness says UNMETERED.</div>
+    <div class="k">Close</div><div>Back to the overview (or press Esc).</div>
+  </div>
+
+  <h4>The orange SIMULATION strip (bottom)</h4>
+  <p>Orange = <b>not part of the product</b>. It's our remote control for the demo. Click the tab to open it. <b>Hover any button</b>: the line under the strip says in one sentence what it does.</p>
+  <div class="btnrow">
+    <div class="k sim">A1 … A10</div><div>Each runs one attack on a <b>fresh, separate</b> city (so it never breaks the live one) and opens an attack card in <b>4 steps</b>: <b>1</b> what the attacker tries · <b>2</b> what travels on the air (the real bytes as coloured tiles; A1 shows what he wants vs the gibberish he actually sees; A2 shows the one flipped byte) · <b>3</b> how it is stopped (the 7 checks light up one by one, the one that stops it turns red; for A7 all 7 pass and the trust line drops into "quarantined") · <b>4</b> result. ← → keys step through it. "Details for engineers" keeps the reason codes.</div>
+    <div class="k sim">No attack</div><div>A rainy day with no attack. Must end with zero alerts.</div>
+    <div class="k sim">Pause / Resume</div><div>Freeze or continue the live city.</div>
+    <div class="k sim">7 min / 30 min / 2 h / 6 h</div><div>City speed: how much city time passes per real second. At "30 min" one city day takes 48 seconds.</div>
+    <div class="k sim">Skip 1 day / Skip 5 days</div><div>Jump ahead instantly. After a skip a summary pops up: suspects named, inspectors needed, meters quarantined, <b>innocents blamed</b> (checked against the simulation's hidden truth) and cases still open.</div>
+    <div class="k sim">Reset</div><div>Brand-new city from Day 1.</div>
+    <div class="k sim">Show the truth</div><div>Audience only: shows what the guard cannot see. A magenta beam over every rigged meter, one label per transformer ("5 rigged meters · hide 20% of usage"), a ring on a pole with an illegal hook, an icon on every opened cover. If nothing is hidden it says so and tells you which button to press.</div>
+    <div class="k sim">☂ Rain</div><div>Bengaluru-rain radio: more drops, duplicates, bit flips.</div>
+    <div class="k sim">Cut radio</div><div>Kill every meter's radio; becomes "Restore radio". Nothing is lost: totals catch up.</div>
+    <div class="k sim">Gateway off</div><div>Jayanagar / Koramangala / Indiranagar: take that ward's gateway offline (↺ to bring it back). Only that ward goes blind.</div>
+  </div>
+</section>
+
+<section>
+  <h4>The attack card, in 4 steps</h4>
+  <div class="two">
+    <figure><img src="img/r13-04-A1-shows-gibberish.jpg"><figcaption><b>A1 step 2.</b> The real 16 bytes as tiles. The attacker wants "House #47 has used 0.47 kWh"; he sees <code>f3 40 f2 bd</code>.</figcaption></figure>
+    <figure><img src="img/r13-05-A7-checks-then-witness.jpg"><figcaption><b>A7 step 3.</b> All 7 checks pass (the seal is genuine), then the transformer witness catches the lie and the trust line falls into "quarantined".</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h3>03 · Proof</h3>
+  <figure><img src="img/c8-proof.jpg"><figcaption><b>The Proof tab: "Measured, not claimed."</b> Every number comes from our bench scripts (bench/out/summary.json).</figcaption></figure>
+  <div class="stats">
+    <div class="stat"><div class="big">29,129</div><div class="l">messages / second, one laptop core (varies with how busy the CPU is)</div></div>
+    <div class="stat"><div class="big">5,243×</div><div class="l">headroom for a 5,000-meter area</div></div>
+    <div class="stat"><div class="big" style="color:#5cd39a">0</div><div class="l">false alarms · 13,440 honest meter-days</div></div>
+    <div class="stat"><div class="big">258 B</div><div class="l">gateway memory per meter</div></div>
+  </div>
+  <p>Top of the tab: <b>before vs after multi-day tracking (Phase 6b)</b>. One thief hiding 20%: named 0% in 1 day before → 67% within 3 days → 100% within 5 days. 30–40%: 100% within 3 days. 5 thieves × 20%: 87% within 5 days. Big colluders (70% each): 5 thieves 53% → 80%; 10–15 thieves stay at ~40% (honest limit). Plus the bytes chart (16 / 28 / 41 / 214 B, GB per day at 1 crore meters). The <b>Re-run measurements</b> button runs every measurement again in the background and refreshes the tab (about 3 minutes on this laptop).</p>
+</section>
+
+<!-- ======================================================= 16 BUILT -->
+<section class="chap">
+  <div class="kicker">Chapter 16 · How it's built</div>
+  <h2>Backend thinks. Frontend shows.</h2>
+  <p class="lead">Two programs run at once: a <b>Python backend</b> that pretends to be the whole city and does all the security, and a <b>React frontend</b> in the browser that draws it.</p>
+
+  <div class="svgwrap">
+  <svg viewBox="0 0 720 260">
+    <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#161922"/></marker></defs>
+    <rect x="0" y="0" width="420" height="260" rx="10" fill="#efe7da"/><text x="14" y="22" font-family="Geist Mono" font-size="10" letter-spacing="2" fill="#7a7f8c">BACKEND · PYTHON (port 8000)</text>
+    <rect x="440" y="0" width="280" height="260" rx="10" fill="#0b1028"/><text x="454" y="22" font-family="Geist Mono" font-size="10" letter-spacing="2" fill="#9aa3c4">FRONTEND · BROWSER (port 5173)</text>
+    <g font-size="11.5" text-anchor="middle">
+      <rect x="16" y="40" width="120" height="44" rx="6" fill="#fff"/><text x="76" y="60" font-weight="700">sim/runner.py</text><text x="76" y="75" fill="#555" font-size="10">ticks the city</text>
+      <rect x="150" y="40" width="120" height="44" rx="6" fill="#fff"/><text x="210" y="60" font-weight="700">grid + devices</text><text x="210" y="75" fill="#555" font-size="10">houses use power, meters seal</text>
+      <rect x="284" y="40" width="120" height="44" rx="6" fill="#fff"/><text x="344" y="60" font-weight="700">net/link.py</text><text x="344" y="75" fill="#555" font-size="10">lossy radio</text>
+      <rect x="284" y="110" width="120" height="44" rx="6" fill="#138fc2"/><text x="344" y="130" font-weight="700" fill="#fff">gateway/</text><text x="344" y="145" fill="#e6f6ff" font-size="10">7 checks · witness · trust</text>
+      <rect x="150" y="110" width="120" height="44" rx="6" fill="#fff"/><text x="210" y="130" font-weight="700">eventlog (SQLite)</text><text x="210" y="145" fill="#555" font-size="10">every decision</text>
+      <rect x="16" y="110" width="120" height="44" rx="6" fill="#fff"/><text x="76" y="130" font-weight="700">commands/</text><text x="76" y="145" fill="#555" font-size="10">issuer · safety · breaker</text>
+      <rect x="16" y="190" width="388" height="50" rx="6" fill="#161922"/><text x="210" y="211" font-weight="700" fill="#fff">api/live.py + api/app.py (FastAPI)</text><text x="210" y="228" fill="#c7cce0" font-size="10">"what changed this tick" → WebSocket /live · buttons → POST /attack, /command, /gateway …</text>
+      <rect x="456" y="190" width="248" height="50" rx="6" fill="#141a3a" stroke="#5ad1ff"/><text x="580" y="211" font-weight="700" fill="#fff">store.ts (zustand)</text><text x="580" y="228" fill="#9aa3c4" font-size="10">one shared memory for the whole UI</text>
+      <rect x="456" y="110" width="118" height="44" rx="6" fill="#141a3a" stroke="#5ad1ff"/><text x="515" y="130" font-weight="700" fill="#fff">three/ (3D)</text><text x="515" y="145" fill="#9aa3c4" font-size="10">City · Story · props</text>
+      <rect x="586" y="110" width="118" height="44" rx="6" fill="#141a3a" stroke="#5ad1ff"/><text x="645" y="130" font-weight="700" fill="#fff">panels/</text><text x="645" y="145" fill="#9aa3c4" font-size="10">rails · inspector · strip</text>
+      <rect x="456" y="40" width="248" height="44" rx="6" fill="#141a3a" stroke="#5ad1ff"/><text x="580" y="60" font-weight="700" fill="#fff">What you see</text><text x="580" y="75" fill="#9aa3c4" font-size="10">Story · Control room · Proof</text>
+    </g>
+    <g stroke="#161922" stroke-width="1.6" fill="none" marker-end="url(#a2)">
+      <path d="M136 62 H148"/><path d="M270 62 H282"/><path d="M344 84 V108"/><path d="M284 132 H272"/><path d="M210 154 V188"/><path d="M76 154 V188"/><path d="M404 215 H454"/>
+    </g>
+    <g stroke="#5ad1ff" stroke-width="1.6" fill="none" marker-end="url(#a2)"><path d="M540 190 V156"/><path d="M620 190 V156"/><path d="M580 110 V86"/></g>
+  </svg>
+  </div>
+
+  <h3>Backend folders (<code>silentshield/</code>)</h3>
+  <table>
+    <tr><th>Folder / file</th><th>What it does</th></tr>
+    <tr><td class="c">grid/model.py</td><td>The pretend city: 3 wards, 12 transformers, 180 buildings (incl. hospital, traffic signal, water pump), daily usage curves, line loss. Fixed seed = repeatable demo.</td></tr>
+    <tr><td class="c">crypto/keys.py</td><td>Master key, per-meter keys (HKDF), key ratchet every 96 messages, KeyStore.</td></tr>
+    <tr><td class="c">crypto/packet.py</td><td>The 16-byte format: seal / open, seal sizes per type, reason codes.</td></tr>
+    <tr><td class="c">devices/meter.py, fleet.py</td><td>Smart meters: counters, running totals, relay, tamper switch, command safety.</td></tr>
+    <tr><td class="c">net/link.py</td><td>Lossy radio: drop, delay, duplicate, bit-flip, outage, rain mode.</td></tr>
+    <tr><td class="c">gateway/verify.py</td><td>The guard's 7 checks, quarantine, ACK handling.</td></tr>
+    <tr><td class="c">gateway/replay.py</td><td>64-box sliding window + clone fingerprints.</td></tr>
+    <tr><td class="c">gateway/policy.py</td><td>Token-bucket rate limit, alert rules ("only patterns raise alerts").</td></tr>
+    <tr><td class="c">gateway/witness.py, trust.py</td><td>Transformer energy balance, blame, trust score 0–100.</td></tr>
+    <tr><td class="c">gateway/breaker.py</td><td>Mass-disconnect circuit breaker.</td></tr>
+    <tr><td class="c">gateway/wards.py</td><td>Phase 10b: one gateway per ward, kill switch, merged views.</td></tr>
+    <tr><td class="c">gateway/eventlog.py</td><td>SQLite logbook of every decision.</td></tr>
+    <tr><td class="c">commands/issuer.py, safety.py</td><td>City-side command sealing; meter-side safety envelope + two-person rule.</td></tr>
+    <tr><td class="c">attacks/lab.py</td><td>A1–A10 + CONTROL, each on a fresh city, returns a card.</td></tr>
+    <tr><td class="c">bench/</td><td>Phase 8 proof numbers → CSVs, charts, <code>bench/out/summary.json</code>.</td></tr>
+    <tr><td class="c">sim/runner.py</td><td>Runs everything tick by tick (1 tick = 15 simulated minutes).</td></tr>
+    <tr><td class="c">api/app.py, live.py</td><td>FastAPI server: REST buttons + WebSocket <code>/live</code> stream.</td></tr>
+  </table>
+  <p><b>Tests:</b> <code>tests/</code> has 163 automated tests (pytest) that check every reason code, every attack, the API, the wards. Run them before any demo.</p>
+
+  <h3>Frontend (<code>ui/</code>)</h3>
+  <p><b>React 19 + Vite</b> (the app framework and dev server), <b>React Three Fiber + drei</b> (3D graphics with Three.js), <b>zustand</b> (one shared memory/store), <b>framer-motion</b> (smooth panel animations). Fonts are self-hosted (Clash Display, Geist) so it runs <b>offline</b> on stage.</p>
+  <ul>
+    <li><code>src/store.ts</code>: opens the WebSocket, keeps the latest city state, counters, alerts, events.</li>
+    <li><code>src/three/</code>: <code>Story.tsx</code> (dusk scroll intro), <code>City.tsx</code> (the 3D control-room city), <code>props.tsx</code> (houses, poles, towers, meter), <code>layout.ts</code> (where everything sits).</li>
+    <li><code>src/panels/</code>: <code>ControlRoom.tsx</code> (rails + inspector), <code>SimStrip.tsx</code> (attack lab + controls), <code>Proof.tsx</code>.</li>
+  </ul>
+  <div class="box bro"><span class="tag">Bro, how a click travels</span>
+    <p>You press <b>A6</b> → browser sends <code>POST /attack/A6</code> → Python runs the attack on a fresh city → returns the card → React shows it. Meanwhile, every tick the backend pushes "what changed" through the WebSocket, and the store updates the numbers and the 3D city. <b>WebSocket</b> = a phone call that stays open (server can talk any time), vs normal HTTP = sending a letter and waiting for a reply.</p>
+  </div>
+  <div class="box gate"><span class="tag">GATE link</span><p><b>CN</b>: HTTP request/response vs WebSocket (persistent TCP connection). <b>COA</b>: the 3D city draws thousands of windows with <b>instancing</b> (one GPU draw call per layer instead of one per building). <b>DBMS</b>: SQLite event log with indexed queries.</p></div>
+</section>
+
+<!-- ======================================================= 17 PHASES -->
+<section class="chap">
+  <div class="kicker">Chapter 17 · Every phase</div>
+  <h2>How we built it, 0 → 12.</h2>
+  <p class="lead">Each phase ran on its own and was tested before the next started. ✅ = done.</p>
+
+  <div class="phase"><div class="n">0</div><div><h4>Setup ✅</h4><p>Folders, Python virtual environment, dependencies (<code>cryptography</code>, FastAPI, uvicorn, pytest), git repo.</p></div></div>
+  <div class="phase"><div class="n">1</div><div><h4>Grid model: the fake city ✅</h4><p>180 buildings, 12 transformers, critical hospital/signal/pump, daily curves (night low, 7–10 pm peak), load-dependent line loss 2.5–5%, seeded randomness. <i>Concept: repeatable simulation.</i></p></div></div>
+  <div class="phase"><div class="n">2</div><div><h4>Crypto core: the packet ✅</h4><p>8-byte header + AES-CCM, seals 4/8/16 B by type, per-meter keys via HKDF, nonce from header (never sent), reason codes. A reading = 16 B. <i>Concept: AEAD; nonce reuse is fatal.</i></p></div></div>
+  <div class="phase"><div class="n">3</div><div><h4>Devices + lossy link ✅</h4><p>Meters with counters (saved, jump ahead on reboot), running totals, key ratchet every 96 messages, tamper switch (wipe + ALARM). Link with drop/delay/duplicate/bit-flip. <i>Concept: unreliable network, like UDP.</i></p></div></div>
+  <div class="phase"><div class="n">4</div><div><h4>Gateway: the 7 checks ✅</h4><p>Cheapest-first pipeline, 64-box anti-replay window (ticked only after the seal), clone detection, token-bucket rate limit, SQLite event log. <i>Concept: defence in depth, fail fast.</i></p></div></div>
+  <div class="phase"><div class="n">5</div><div><h4>Safe commands ✅</h4><p>Sealed commands with expiry, meter safety envelope (fresh counter, max 4 switches/hour, two-person rule for critical loads), sealed ACKs, circuit breaker. <i>Concept: authenticated ≠ safe.</i></p></div></div>
+  <div class="phase"><div class="n">6</div><div><h4>Transformer witness + trust ✅</h4><p>Hourly energy balance, learned line loss, blame, trust score (SUSPECT &lt; 40, QUARANTINED &lt; 20), UNMETERED hooks, UNCERTAIN when data is missing. <i>Concept: a second, independent source of truth.</i></p></div></div>
+  <div class="phase"><div class="n">7</div><div><h4>Attack lab ✅</h4><p>A1–A10 + CONTROL. All 10 stopped; rainy control day = 0 alerts; whole lab ~4 s.</p></div></div>
+  <div class="phase"><div class="n">8</div><div><h4>Proof numbers ✅</h4><p>Bytes per message, gateway speed, detection vs number of thieves, theft size, false alarms over a week. CSVs + charts. ASCON comparison skipped on purpose (no unmeasured numbers).</p></div></div>
+  <div class="phase"><div class="n">9</div><div><h4>API + live sim ✅</h4><p>FastAPI REST + WebSocket <code>/live</code>, live attacks on the running city (steal, hook, open cover), commands with immediate sealed ACK.</p></div></div>
+  <div class="phase"><div class="n">10</div><div><h4>UI ✅</h4><p>Story / Control room / Proof, 3D city twin, rails, inspector, simulation strip, attack cards. Self-hosted fonts, runs offline.</p></div></div>
+  <div class="phase"><div class="n">10b</div><div><h4>3 ward gateways + visual rebuild ✅</h4><p>One real gateway per ward, per-ward breaker, kill switch, NO_GATEWAY + GATEWAY_DOWN. Readable night city, Bengaluru-dusk story with a real-looking meter on a house. (Triggered by Samuel's feedback: "too grey, meter unrecognisable, why 1 gateway?")</p></div></div>
+  <div class="phase"><div class="n">11</div><div><h4>Harden + rehearse (during the event)</h4><p>Freeze features, fix bugs only. Every member explains every folder out loud. Update the deck. Record a backup demo video in case the laptop or Wi-Fi fails on stage.</p></div></div>
+  <div class="phase"><div class="n">12</div><div><h4>Realistic scale-up (later)</h4><p>Real public data for the 3 wards (households, consumption, transformer counts), many gateways per ward with area keys, speed check at tens of thousands of meters, re-run proof numbers.</p></div></div>
+</section>
+
+<!-- ======================================================= 18 RUN / DEMO / Q&A -->
+<section class="chap">
+  <div class="kicker">Chapter 18 · Run it, demo it, defend it</div>
+  <h2>Your stage survival kit.</h2>
+
+  <h3>Run it (Windows, from the project folder)</h3>
+  <table>
+    <tr><th>Step</th><th>Command</th></tr>
+    <tr><td>One-time setup</td><td class="c">python -m venv .venv<br>.venv\Scripts\python -m pip install -r requirements.txt<br>cd ui ; npm install</td></tr>
+    <tr><td>Tests (must be green)</td><td class="c">.venv\Scripts\python -m pytest -q</td></tr>
+    <tr><td>Backend</td><td class="c">.venv\Scripts\python -m uvicorn silentshield.api.app:app</td></tr>
+    <tr><td>Frontend</td><td class="c">cd ui ; npm run dev   →  open http://localhost:5173</td></tr>
+    <tr><td>Attack lab in terminal</td><td class="c">.venv\Scripts\python -m silentshield.attacks.lab</td></tr>
+    <tr><td>Proof numbers</td><td class="c">.venv\Scripts\python -m silentshield.bench</td></tr>
+  </table>
+
+  <h3>The 3-minute demo</h3>
+  <ol>
+    <li><b>Story tab</b>: "In Round 1 we admitted one weak spot: a captured device. Today we close it." Scroll: meter → cover opens → key wiped → 16 bytes → 7 checks → witness. Enter the control room.</li>
+    <li><b>Judge presses A2 (Tamper)</b> → TAG_FAIL. "One flipped bit, rejected."</li>
+    <li><b>A5 (Replay OFF)</b> → refused. "Old commands expire."</li>
+    <li><b>A6 (Mass blackout)</b> → 6 dark instead of 180. "Authenticated is not safe."</li>
+    <li><b>Live: click a house → Rig meter</b>, speed up to 120 m/s. "Crypto accepts every message… but the transformer disagrees." Watch the alert and quarantine. <b>Wow moment.</b></li>
+    <li><b>Kill a gateway</b>: one ward blind, the other two fine, no false alarms.</li>
+    <li><b>Proof tab</b>: 16 B vs 214 B at city scale, 29,129 msg/s, 0 false alarms, before vs after multi-day tracking, and the honest collusion graph.</li>
+  </ol>
+
+  <h3>Judge questions, with answers</h3>
+  <p class="q">"Did you invent your own encryption?"</p><p>No. AES-CCM from the standard <code>cryptography</code> library. We only chose the tag size per message type, which the standard allows.</p>
+  <p class="q">"What if the gateway itself is stolen?"</p><p>In the real-scale design each gateway holds only an <b>area key</b> derived from the city master, so it exposes only its own area. The city master stays in the server/HSM. (Phase 12 design; our demo keeps one master on the gateway side.)</p>
+  <p class="q">"What if the transformer meter is the one lying?"</p><p>Same idea one level up: the feeder meter above checks the transformers, like the transformer checks houses.</p>
+  <p class="q">"What about a real power cut?"</p><p>The transformer reports zero too, so the balance still adds up: no false blame.</p>
+  <p class="q">"Why not TLS/DTLS like everyone else?"</p><p>DTLS adds ~25 extra bytes per reading plus a handshake, on a link billed per MB across crores of meters. We get the same protection (encryption + authentication + replay protection) in 16 bytes.</p>
+  <p class="q">"How long to detect a thief?"</p><p>A single 70% thief: named in about 9 hours on average, with zero innocents blamed. Small thefts (10–20%) can hide in noise for a day; many colluders spread the blame. We show this on the Proof tab on purpose.</p>
+  <p class="q">"Is this real-time at city scale?"</p><p>One laptop core checks ~29,000 messages a second (measured; it varies with how busy the CPU is); a 5,000-meter area needs ~6. Gateways scale horizontally: add more.</p>
+  <p class="q">"How do the meters actually talk to the gateway?"</p><p>In a real city: a radio mesh (Wi-SUN / IEEE 802.15.4 on India's 865–867 MHz band), power-line communication, or NB-IoT cellular. Gateway to cloud uses normal TLS/HTTPS. Our sealed packet doesn't care which carrier moves it: the protection lives inside the message itself ("object security", the same idea as OSCORE).</p>
+  <p class="q">"What's simulated and what's real?"</p><p>The city, meters and radio are simulated (the round is simulation-only). The crypto, the checks, the witness maths, the API and the UI are real code, covered by 163 tests.</p>
+
+  <div class="box warn"><span class="tag">Honest limits (say them before judges find them)</span>
+    <ul>
+      <li>Many thieves colluding on one pole → blame spreads (40–53% named), though the transformer is always flagged.</li>
+      <li>Very small thefts (10–20%) can stay hidden for a day.</li>
+      <li>Gateway-to-cloud sync queue not built (A9 covers meter-to-gateway only).</li>
+      <li>ASCON benchmark not done.</li>
+      <li>Simulation slice: 180 meters, not a real ward's tens of thousands (Phase 12).</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================================================= 19 GLOSSARY -->
+<section class="chap">
+  <div class="kicker">Chapter 19 · Glossary</div>
+  <h2>Every word, in plain English.</h2>
+  <table class="small">
+    <tr><td><b>ACK</b></td><td>"Acknowledgement": the meter's sealed reply, "I did command #N".</td></tr>
+    <tr><td><b>AEAD</b></td><td>Lock + seal in one step, with a readable-but-sealed header.</td></tr>
+    <tr><td><b>AES</b></td><td>The world-standard lock (cipher).</td></tr>
+    <tr><td><b>AES-CCM</b></td><td>AES used in a mode that locks and seals together. Our choice.</td></tr>
+    <tr><td><b>Alarm</b></td><td>Message type for "something's wrong", e.g. COVER_OPEN. 8-byte seal.</td></tr>
+    <tr><td><b>ASCON</b></td><td>NIST's lightweight lock-and-seal standard for tiny chips. Planned comparison, not built.</td></tr>
+    <tr><td><b>Byte</b></td><td>8 bits. About one letter of text.</td></tr>
+    <tr><td><b>Circuit breaker</b></td><td>Our rule that holds mass OFF commands: max 3 per ward per 10 min.</td></tr>
+    <tr><td><b>Clone</b></td><td>A second device using a copied key. Caught by CLONE_DETECTED.</td></tr>
+    <tr><td><b>Counter</b></td><td>Each meter's message number. Never repeats.</td></tr>
+    <tr><td><b>Critical load</b></td><td>Hospital, traffic signal, water pump: OFF needs two operators.</td></tr>
+    <tr><td><b>DTLS</b></td><td>The "secure connection" protocol for unreliable networks (TLS's cousin). 41 B per reading.</td></tr>
+    <tr><td><b>Encryption</b></td><td>The lock: makes data unreadable without the key.</td></tr>
+    <tr><td><b>Epoch</b></td><td>One "day" of 96 messages; the key changes each epoch.</td></tr>
+    <tr><td><b>Forward secrecy</b></td><td>A key stolen today can't unlock yesterday's recordings.</td></tr>
+    <tr><td><b>Gateway</b></td><td>The guard box per ward that runs the 7 checks.</td></tr>
+    <tr><td><b>HKDF</b></td><td>The key blender: makes new keys from a master key + a label. One-way.</td></tr>
+    <tr><td><b>Header</b></td><td>The first 8 bytes: version, type, meter ID, counter. Readable, sealed.</td></tr>
+    <tr><td><b>IoT</b></td><td>Everyday devices that send data over a network.</td></tr>
+    <tr><td><b>Line loss</b></td><td>Electricity lost as heat in wires, ~2.5–5%.</td></tr>
+    <tr><td><b>Microcontroller</b></td><td>The tiny cheap computer chip inside a device.</td></tr>
+    <tr><td><b>Nonce</b></td><td>"Number used once": must never repeat for the same key. Ours is built from ID + counter + type.</td></tr>
+    <tr><td><b>Quarantine</b></td><td>Blocking a meter: its messages are refused (check 3).</td></tr>
+    <tr><td><b>Rate limit / token bucket</b></td><td>Each meter gets 8 tickets, one more every 5 minutes. No ticket = refused.</td></tr>
+    <tr><td><b>Ratchet</b></td><td>Key that changes itself one way, deleting the old one.</td></tr>
+    <tr><td><b>Reason code</b></td><td>The exact why behind every accept/reject: TAG_FAIL, DUPLICATE, etc.</td></tr>
+    <tr><td><b>Relay</b></td><td>The remote ON/OFF switch inside a meter.</td></tr>
+    <tr><td><b>Replay</b></td><td>Resending a recorded real message.</td></tr>
+    <tr><td><b>Running total</b></td><td>The meter's total so far (like an odometer). Heals lost messages.</td></tr>
+    <tr><td><b>Seal / tag</b></td><td>Short code proving nobody changed the message. 4/8/16 bytes by risk.</td></tr>
+    <tr><td><b>Sliding window</b></td><td>The 64 tick-boxes remembering recent counters.</td></tr>
+    <tr><td><b>Stop-and-Wait</b></td><td>Send, wait for ACK, resend if none. Used for commands.</td></tr>
+    <tr><td><b>Transformer</b></td><td>The box on the pole feeding 15 houses; our witness.</td></tr>
+    <tr><td><b>Trust score</b></td><td>0–100 per meter. &lt; 40 suspect, &lt; 20 quarantined.</td></tr>
+    <tr><td><b>Two-person rule</b></td><td>Critical OFF needs a second, different operator within 10 minutes.</td></tr>
+    <tr><td><b>UNMETERED</b></td><td>Energy missing but no meter dropped: an illegal hook on the line.</td></tr>
+    <tr><td><b>WebSocket</b></td><td>A connection that stays open so the server can push updates any time.</td></tr>
+    <tr><td><b>Witness</b></td><td>The transformer's energy balance check that catches liars with valid keys.</td></tr>
+  </table>
+</section>
+
+<!-- ======================================================= 20 NEXT -->
+<section class="chap">
+  <div class="kicker">Chapter 20 · What happens next</div>
+  <h2>Judge it. Then hack it.</h2>
+  <p class="lead">Before the build starts we run two more sessions with Claude, then use what we learn during the 24 hours.</p>
+  <div class="two">
+    <div class="box bro"><span class="tag">Step 1 · The judge</span>
+      <p>A fresh Claude session plays a strict hackathon judge: opens every screen, presses every button, reads the code, and answers honestly: <b>"Is this worthy of winning ₹50,000 + the internship? What would make us lose?"</b> We fix the top problems.</p>
+    </div>
+    <div class="box bro"><span class="tag">Step 2 · The hacker</span>
+      <p>Then it plays the smartest attacker it can: tries every method and angle against our <b>own simulated</b> SilentShield (only our code, on our laptop). We measure: <b>did we detect it? How fast? Did we stop it?</b> Every gap becomes a fix + a test + a new row in the attack lab.</p>
+    </div>
+  </div>
+  <div class="box warn"><span class="tag">About commits</span>
+    <p>We commit in clean, logical pieces with <b>real messages and real dates</b>, and each teammate commits the work they actually do during the event (testing, deck, red-team fixes, Phase 11/12). Check the event rules on prior work and, if needed, tell the organisers that Round 2 builds on our Round 1 project. Honest history protects us if anyone asks.</p>
+  </div>
+  <div class="box samuel"><span class="tag">Last word</span>
+    <p style="font-family:var(--display);font-size:14pt;font-weight:600;line-height:1.3">Maths stops the forger. Rules stop the hijacker. Physics stops the liar. And a switch makes sure there's nothing left to steal.</p>
+    <p>That's SilentShield. You've got this, bro.</p>
+  </div>
+</section>
+
+</body>
+</html>

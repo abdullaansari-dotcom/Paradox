@@ -1,0 +1,24 @@
+{
+  "attack": "Flood 20 forged packets/slot at honest meter #47's ID for 8 slots to burn its rate-limit tickets.",
+  "verdicts_during_attack": {
+    "EPOCH_TOO_FAR": 29,
+    "RATE_LIMIT": 139,
+    "ACCEPTED": 1528
+  },
+  "victim_readings_rate_limited": 139,
+  "victim_readings_accepted_during_attack": 0,
+  "detected": true,
+  "time_to_detect_min_after_start": 0.0,
+  "alert": {
+    "t": 120.0,
+    "min_after_start": 0.0,
+    "device": 47,
+    "kind": "FLOOD",
+    "detail": ""
+  },
+  "stopped": "flood rejected, but the honest meter IS silenced while it lasts (known limit)",
+  "energy_lost": false,
+  "bill_healed_after_flood": true,
+  "finding": "Confirms the documented honest limit: the rate-limit bucket is spent before the seal check, so a spoofed flood on a real ID drops that meter's genuine readings during the flood. It IS detected (FLOOD alert names the meter) and NO energy is lost (running totals heal the bill), but the meter is temporarily blind.",
+  "proposed_fix": "Optional: give a flooded meter a short 'trusted-seal fast lane' - once its rate limit trips, still run the seal on a small sample so a genuine reading can slip through. Trade-off: costs crypto on junk. Likely NOT worth fixing (running totals already prevent data loss); document as accepted."
+}

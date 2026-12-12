@@ -1,0 +1,30 @@
+{
+  "attack": "Theft small enough to hide in noise (15%), and theft ramped slowly to fool the learned line-loss model (2%/day for a week).",
+  "steady_15pct_24h": {
+    "fraction": 0.15,
+    "hours": 24,
+    "house_named": false,
+    "house_quarantined": false,
+    "house_trust_status": "TRUSTED",
+    "transformer_flagged_unmetered": true,
+    "transformer_hour_statuses": {
+      "CLEAN": 20,
+      "UNMETERED": 3
+    },
+    "innocents_hit": []
+  },
+  "slow_ramp_2pct_per_day_7d": {
+    "final_fraction": 0.14,
+    "days": 7,
+    "house_named": false,
+    "house_quarantined": false,
+    "house_trust_status": "TRUSTED",
+    "transformer_flagged_unmetered": false,
+    "transformer_hour_statuses": {
+      "CLEAN": 167
+    },
+    "innocents_hit": []
+  },
+  "finding": "Confirms the documented honest limit: a small steady thief (<=20%) is usually NOT named at the house level within a day, though the transformer is often flagged UNMETERED. Slow-ramp theft is capped by MAX_NORMAL_LOSS=6.5%, which stops the loss model from being taught that theft is normal, so a big enough ramp is still caught. No innocent house was ever wrongly blamed.",
+  "proposed_fix": "No code change needed for correctness - this is an inherent physics limit (theft below the measurement noise floor). For the deck: state it honestly, and note the mitigation (transformer-level UNMETERED flag + field inspection). Optional later: longer-horizon per-house cumulative drift test."
+}

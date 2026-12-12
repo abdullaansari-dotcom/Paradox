@@ -1,0 +1,86 @@
+/* SilentShield design system.
+   Look: "Igloo meets night city": near-black, cold fog, every glow means something.
+   Fonts are self-hosted so the demo works with no internet on stage. */
+
+@import "@fontsource/geist-sans/400.css";
+@import "@fontsource/geist-sans/500.css";
+@import "@fontsource/geist-sans/600.css";
+@import "@fontsource/geist-mono/400.css";
+@import "@fontsource/geist-mono/500.css";
+
+@font-face { font-family: "Clash Display"; src: url("/fonts/ClashDisplay-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Clash Display"; src: url("/fonts/ClashDisplay-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Clash Display"; src: url("/fonts/ClashDisplay-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  --bg: #05070a;
+  --bg-2: #0a0e14;
+  --glass: rgba(10, 14, 20, 0.62);
+  --glass-strong: rgba(8, 11, 16, 0.86);
+  --line: rgba(170, 205, 255, 0.11);
+  --line-strong: rgba(170, 205, 255, 0.24);
+  --ink: #e9eff6;
+  --ink-2: #b4c0cd;
+  --muted: #6f7d8c;
+
+  /* meaning colours (same in 3D and panels) */
+  --packet: #5ce1ff;      /* a message on the air */
+  --ok: #3ddc97;          /* trusted / accepted */
+  --warn: #ffb547;        /* suspect */
+  --bad: #ff4d5e;         /* rejected / quarantined */
+  --blue: #257de0;        /* our numbers (bench charts) */
+  --sim: #f47230;         /* SIMULATION-only controls (not part of the product) */
+
+  --display: "Clash Display", "Geist Sans", system-ui, sans-serif;
+  --sans: "Geist Sans", system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
+body { font-family: var(--sans); font-size: 13px; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+::selection { background: var(--packet); color: var(--bg); }
+
+.display { font-family: var(--display); font-weight: 600; letter-spacing: -0.01em; }
+.mono { font-family: var(--mono); }
+.label { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+.packet { color: var(--packet); } .sim { color: var(--sim); }
+
+/* ---------- glass panels ---------- */
+.panel {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+.panel-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 8px; }
+.panel-body { padding: 0 14px 14px; }
+.hair { height: 1px; background: var(--line); margin: 8px 0; }
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border-radius: 10px;
+  border: 1px solid var(--line-strong); background: rgba(255, 255, 255, 0.02);
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+  transition: background .15s, border-color .15s, transform .1s, color .15s;
+}
+.btn:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(200, 225, 255, 0.4); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.primary:hover { background: #fff; }
+.btn.danger { border-color: rgba(255, 77, 94, .5); color: var(--bad); }
+.btn.sim { border-color: rgba(244, 114, 48, .45); color: #ffb08a; }
+.btn.sim:hover { background: rgba(244, 114, 48, .12); border-color: var(--sim); color: #fff; }
+.btn.on { background: rgba(92, 225, 255, .12); border-color: var(--packet); color: var(--packet); }
+
+.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: currentColor; box-shadow: 0 0 10px currentColor; }
+
+/* ---------- scrollbars ---------- */
+.scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(170, 205, 255, .18) transparent; }

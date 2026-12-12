@@ -1,0 +1,223 @@
+{
+  "bytes_per_message": [
+    {
+      "message": "READING",
+      "payload_bytes": 4,
+      "seal_bytes": 4,
+      "total_bytes": 16
+    },
+    {
+      "message": "ALARM",
+      "payload_bytes": 4,
+      "seal_bytes": 8,
+      "total_bytes": 20
+    },
+    {
+      "message": "COMMAND",
+      "payload_bytes": 8,
+      "seal_bytes": 16,
+      "total_bytes": 32
+    },
+    {
+      "message": "ACK",
+      "payload_bytes": 8,
+      "seal_bytes": 8,
+      "total_bytes": 24
+    }
+  ],
+  "bytes_vs_other_designs": [
+    {
+      "design": "SilentShield (measured)",
+      "bytes_per_reading": 16,
+      "gb_per_day_1crore": 15.36,
+      "vs_ours": 1.0,
+      "assumption": "8 B header + 4 B total + 4 B seal (risk-sized)"
+    },
+    {
+      "design": "Same, 16 B seal on everything",
+      "bytes_per_reading": 28,
+      "gb_per_day_1crore": 26.88,
+      "vs_ours": 1.75,
+      "assumption": "our format without risk-sized seals"
+    },
+    {
+      "design": "DTLS 1.2 record, AES-CCM",
+      "bytes_per_reading": 41,
+      "gb_per_day_1crore": 39.36,
+      "vs_ours": 2.56,
+      "assumption": "13 B record header + 8 B explicit nonce + 16 B tag + 4 B total; handshake NOT counted"
+    },
+    {
+      "design": "JSON over HTTPS (example)",
+      "bytes_per_reading": 214,
+      "gb_per_day_1crore": 205.44,
+      "vs_ours": 13.38,
+      "assumption": "minimal HTTP POST + JSON body + TLS 1.2 record; handshake NOT counted"
+    }
+  ],
+  "gateway_speed": {
+    "messages_in_day": 18018,
+    "meters": 192,
+    "seconds_for_whole_day": 0.42,
+    "messages_per_second": 42894,
+    "microseconds_per_message": 23.3,
+    "seal_check_microseconds": 5.1,
+    "area_meters": 5000,
+    "area_needs_messages_per_second": 5.6,
+    "headroom_x": 7721,
+    "replay_window_bytes_per_meter": 258,
+    "area_replay_memory_mb": 1.29
+  },
+  "collusion": [
+    {
+      "thieves": 1,
+      "runs": 3,
+      "share_named": 1.0,
+      "share_flagged": 1.0,
+      "avg_hours_first_named": 8.7,
+      "avg_hours_flagged": 7.7,
+      "innocents_hit": 0
+    },
+    {
+      "thieves": 2,
+      "runs": 3,
+      "share_named": 1.0,
+      "share_flagged": 1.0,
+      "avg_hours_first_named": 8.7,
+      "avg_hours_flagged": 4.3,
+      "innocents_hit": 0
+    },
+    {
+      "thieves": 5,
+      "runs": 3,
+      "share_named": 0.533,
+      "share_flagged": 1.0,
+      "avg_hours_first_named": 6.0,
+      "avg_hours_flagged": 4.0,
+      "innocents_hit": 0
+    },
+    {
+      "thieves": 10,
+      "runs": 3,
+      "share_named": 0.4,
+      "share_flagged": 1.0,
+      "avg_hours_first_named": 6.7,
+      "avg_hours_flagged": 4.0,
+      "innocents_hit": 0
+    },
+    {
+      "thieves": 15,
+      "runs": 3,
+      "share_named": 0.4,
+      "share_flagged": 1.0,
+      "avg_hours_first_named": 7.0,
+      "avg_hours_flagged": 4.0,
+      "innocents_hit": 0
+    }
+  ],
+  "theft_size": [
+    {
+      "theft_fraction": 0.1,
+      "runs": 3,
+      "share_named": 0.0,
+      "share_flagged": 0.333,
+      "avg_hours_first_named": "",
+      "avg_hours_flagged": 21.0,
+      "innocents_hit": 0
+    },
+    {
+      "theft_fraction": 0.2,
+      "runs": 3,
+      "share_named": 0.0,
+      "share_flagged": 0.667,
+      "avg_hours_first_named": "",
+      "avg_hours_flagged": 9.5,
+      "innocents_hit": 0
+    },
+    {
+      "theft_fraction": 0.3,
+      "runs": 3,
+      "share_named": 0.0,
+      "share_flagged": 1.0,
+      "avg_hours_first_named": "",
+      "avg_hours_flagged": 11.3,
+      "innocents_hit": 0
+    },
+    {
+      "theft_fraction": 0.4,
+      "runs": 3,
+      "share_named": 0.0,
+      "share_flagged": 1.0,
+      "avg_hours_first_named": "",
+      "avg_hours_flagged": 10.7,
+      "innocents_hit": 0
+    },
+    {
+      "theft_fraction": 0.5,
+      "runs": 3,
+      "share_named": 1.0,
+      "share_flagged": 1.0,
+      "avg_hours_first_named": 16.3,
+      "avg_hours_flagged": 11.3,
+      "innocents_hit": 0
+    },
+    {
+      "theft_fraction": 0.6,
+      "runs": 3,
+      "share_named": 1.0,
+      "share_flagged": 1.0,
+      "avg_hours_first_named": 11.3,
+      "avg_hours_flagged": 10.0,
+      "innocents_hit": 0
+    },
+    {
+      "theft_fraction": 0.7,
+      "runs": 3,
+      "share_named": 1.0,
+      "share_flagged": 1.0,
+      "avg_hours_first_named": 8.7,
+      "avg_hours_flagged": 7.7,
+      "innocents_hit": 0
+    },
+    {
+      "theft_fraction": 0.8,
+      "runs": 3,
+      "share_named": 1.0,
+      "share_flagged": 1.0,
+      "avg_hours_first_named": 8.3,
+      "avg_hours_flagged": 6.7,
+      "innocents_hit": 0
+    },
+    {
+      "theft_fraction": 0.9,
+      "runs": 3,
+      "share_named": 1.0,
+      "share_flagged": 1.0,
+      "avg_hours_first_named": 8.0,
+      "avg_hours_flagged": 6.7,
+      "innocents_hit": 0
+    }
+  ],
+  "false_alarms": [
+    {
+      "network": "perfect",
+      "cities": 5,
+      "meter_days": 6720,
+      "hours_judged": 10020,
+      "false_alerts": 0,
+      "innocents_not_trusted": 0,
+      "uncertain_share": 0.0
+    },
+    {
+      "network": "rain",
+      "cities": 5,
+      "meter_days": 6720,
+      "hours_judged": 10020,
+      "false_alerts": 0,
+      "innocents_not_trusted": 0,
+      "uncertain_share": 0.184
+    }
+  ],
+  "quick": false,
+  "seconds": 131.4
+}

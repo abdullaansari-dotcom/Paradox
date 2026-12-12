@@ -1,0 +1,32 @@
+{
+  "base": "http://127.0.0.1:8001",
+  "attack": "Probe the demo API: unauthenticated control, oversized input, malformed JSON, and path traversal on the static bench files (local red-team copy only).",
+  "probes": {
+    "unauthenticated /command accepted": {
+      "status": 200,
+      "note": "2xx = a command was accepted with NO token -> the product endpoints have no auth"
+    },
+    "huge /sim/step?n=999999999": {
+      "status": 200,
+      "clamped_slots": 672,
+      "note": "server clamps n to 96*7 = 672, so no runaway loop"
+    },
+    "malformed JSON /command": {
+      "status": 422,
+      "note": "422 = Pydantic rejects it cleanly"
+    },
+    "out-of-range fraction=5.0": {
+      "status": 422,
+      "note": "422 = Field(le=1.0) bound enforced"
+    },
+    "path traversal (encoded)": {
+      "status": 404
+    },
+    "path traversal (plain ../)": {
+      "status": 404
+    }
+  },
+  "detected": false,
+  "finding": "Confirmed demo-only posture: the PRODUCT endpoints (/command, /breaker/release, /gateway/{ward}) accept unauthenticated calls and CORS is wide open (allow_origins=*). Robustness is good: huge n is clamped, malformed/out-of-range bodies return 422, and StaticFiles blocks path traversal (404/400, never a file outside bench/out).",
+  "proposed_fix": "Split the API into SIMULATION endpoints (open, for the judges' attack lab) and PRODUCT endpoints (/command, /breaker, /gateway), and require an operator bearer token on the product ones (single shared secret from an env var is enough for the demo). Keep CORS open only for the sim routes. ~30 lines + 2 tests (401 without token, 200 with). State clearly on the deck that this is a simulation demo server."
+}

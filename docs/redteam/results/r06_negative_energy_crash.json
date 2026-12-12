@@ -1,0 +1,14 @@
+{
+  "attack": "Switch off houses under one ordinary transformer, one more each slot, and run the sim.",
+  "transformers_scanned": 9,
+  "crashing_transformer": 9003,
+  "houses_under_that_transformer": 15,
+  "crashed_after_switching_off": 15,
+  "error": "ValueError: energy can't be negative",
+  "reproducible": true,
+  "detected": false,
+  "stopped": "N/A - this is a crash, not an attack the gateway sees",
+  "severity": "medium (demo crash / denial of service on the sim worker)",
+  "finding": "Reachable crash: when most of a transformer's houses are OFF, the transformer meter's +/-0.3% noise exceeds the tiny remaining true energy, so Fleet.step() feeds a negative number to add_usage and the tick raises ValueError. A6 (mass blackout) never hits it because the breaker stops after ~9 homes, but a slow campaign (R03) or a judge toggling many homes off does.",
+  "proposed_fix": "One line: clamp to zero where the off-house energy is removed. In devices/fleet.py change the transformer subtraction to `snap.transformer_kwh[tid] = max(0.0, snap.transformer_kwh[tid] - kwh/(1-loss))`, or make SmartMeter.add_usage clamp negative inputs to 0. Test: switch every non-critical house under one transformer off, run 4 slots, assert no exception and the transformer reading stays >= 0."
+}
