@@ -709,9 +709,9 @@ function Overlay() {
         <div className="kicker mono">////// 04 · The secret key</div>
         <h2 className="display h2">One key per meter.<br />A new one every day.</h2>
         <div className="sgrid">
-          <Card t="Its own key">Each meter's key is made from a master key + its meter id (HKDF). Steal one meter's key: you have one meter, not the city.</Card>
+          <Card t="Its own key">Master key → one key per ward → one key per meter (HKDF). Each ward gateway holds only its ward's key, never the master. Steal one meter's key: you have one meter. Steal a gateway: one ward, not the city.</Card>
           <Card t={`New every ${d?.epoch_messages ?? 96} messages (1 day)`}>Meter and gateway both turn the key forward by themselves, and the old one is deleted. 0 extra messages. A key stolen today can't unlock yesterday.</Card>
-          <Card t="A token number on every message">It only goes up and is used once. A replay or a copy is spotted at the gateway (it remembers the last {d?.replay_window ?? 64}).</Card>
+          <Card t="A token number on every message">It only goes up and is used once. A replay or a copy is spotted at the gateway (it remembers the last {d?.replay_window ?? 64}). A copied key can be replaced over the air, in a sealed command.</Card>
           <Card t="Power cut?" tone="warm">The token lives in RAM, which a power cut wipes. Flash keeps a copy every {d?.save_every ?? 50} messages (≈2 writes a day, so flash doesn't wear out). After the cut: saved + {d?.save_every ?? 50}, saved at once. A number is <b>never reused</b>: that would break AES-CCM.</Card>
         </div>
       </section>

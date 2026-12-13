@@ -10,6 +10,9 @@ Commands are rare and important, so this is where ARQ belongs:
 
 Stop-and-Wait means one command in flight per meter at a time: while a meter's
 command is waiting for its ACK, issue() refuses a new one for that meter.
+
+v5: issue_rekey() sends a meter its new key the same way (sealed, resent, ACKed).
+If the meter answers anything but DONE, the gateway's pending key change is cancelled.
 """
 
 from __future__ import annotations
@@ -65,12 +68,31 @@ class CommandIssuer:
         self.results[device_id] = Status.WAITING
         return packet
 
+    def issue_rekey(self, device_id: int, new_key: bytes, start_epoch: int, now: float,
+                    ttl: float = DEFAULT_TTL_MIN) -> bytes | None:
+        """v5: a sealed REKEY command carrying the new key (locked with the command key)."""
+        if device_id in self.outstanding:
+            return None
+        key = self.store.command_key(device_id)
+        if key is None:
+            raise ValueError(f"meter {device_id} is not installed")
+        counter = self._counters.get(device_id, 0) + 1
+        self._counters[device_id] = counter
+        cmd = Command(Action.REKEY, expires_at=int(now + ttl), approver=1,
+                      new_key=new_key, start_epoch=start_epoch)
+        packet = seal_message(key, MsgClass.COMMAND, device_id, counter, encode_command(cmd))
+        self.outstanding[device_id] = Outstanding(device_id, counter, Action.REKEY, packet, now)
+        self.results[device_id] = Status.WAITING
+        return packet
+
     def on_ack(self, device_id: int, ack: Ack) -> bool:
         """A VERIFIED ACK arrived (the gateway checked its seal). True if it closed a command."""
         out = self.outstanding.get(device_id)
         if out is None or ack.command_counter != out.counter:
             return False                                  # stale or unexpected ACK: ignore
         del self.outstanding[device_id]
+        if out.action is Action.REKEY and ack.result is not CmdResult.DONE:
+            self.store.cancel_rekey(device_id)            # the meter kept its old key: so do we
         self.results[device_id] = ack.result
         return True
 

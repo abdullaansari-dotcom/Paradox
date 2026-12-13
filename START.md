@@ -1,4 +1,7 @@
-# How to run SilentShield v2 on a new laptop
+# How to run SilentShield v5 on a new laptop
+
+v5 uses ports **8001** (API) and **5174** (website), so it can run next to v4 (8000 / 5173).
+v4 is kept unchanged: git tag `v4` (or the `main` branch before v5 is merged).
 
 ## You need
 - **Python 3.13** (3.11 or newer should work): https://www.python.org/downloads/ (tick "Add Python to PATH")
@@ -17,7 +20,7 @@ npm --prefix ui install
 Window 1 · the API (wait for "Application startup complete"; the first start prepares the demo, about 30–150 s):
 
 ```powershell
-.venv\Scripts\python -m uvicorn silentshield.api.app:app --port 8000
+.venv\Scripts\python -m uvicorn silentshield.api.app:app --port 8001
 ```
 
 Window 2 · the website:
@@ -26,7 +29,7 @@ Window 2 · the website:
 npm --prefix ui run dev
 ```
 
-Then open **http://localhost:5173**
+Then open **http://localhost:5174**
 
 ## Optional
 - Run all tests: `.venv\Scripts\python -m pytest -q` (about 2–10 min)

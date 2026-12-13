@@ -426,13 +426,15 @@ function CloneLive() {
   const slot = useStore((s) => s.slot);
   const [sent, setSent] = useState<CloneLiveResult | null>(null);
   const [status, setStatus] = useState<{ why: string } | null>(null);
+  const [changed, setChanged] = useState<{ old_key: string; new_key: string | null; confirmed: boolean; first_message: number } | null>(null);
+  const [retry, setRetry] = useState<{ verdict: string; old_epoch_verdict: string } | null>(null);
   const HOUSE = 47;
 
   useEffect(() => {
     fetch("/caught").then((r) => r.json()).then((d) => setStatus(d.homes.find((h: CaughtHome) => h.id === HOUSE) ?? null)).catch(() => {});
   }, [slot]);
 
-  const blocked = !!status;
+  const blocked = !!status || !!changed;          // after the key change the block is lifted, keep the story on screen
   return (
     <>
       <P>Press the button: the clone of meter <b>W1-T4-H02</b> sends the real meter's <b>next</b> number to the real gateway, saying almost
@@ -448,10 +450,24 @@ function CloneLive() {
           <Step n="1" tone="warn" t={`Clone sends #${sent.token}: “${sent.fake_total_wh.toLocaleString("en-IN")} Wh”`} s={`Valid seal, number not seen yet → gateway says ${sent.verdict} for now.`} />
           <Step n="2" tone={blocked ? "bad" : "warn"} t={blocked ? `Real meter sends #${sent.token} too, with different content` : "Waiting for the real meter's next reading…"}
                 s={blocked ? "Two valid messages, one number. Rain can delay a message but can't rewrite it: a copied key." : "Every 15 city minutes."} />
-          {blocked && <Step n="3" tone="bad" t="CLONE DETECTED → meter blocked + top-priority alert" s="Both the clone and the meter are refused until an inspector replaces the key." />}
+          {blocked && <Step n="3" tone="bad" t="CLONE DETECTED → meter blocked + top-priority alert" s="Both the clone and the meter are refused until the meter gets a new key." />}
+          {blocked && (
+            <Step n="4" tone={changed?.confirmed ? "ok" : "warn"}
+                  t={changed ? (changed.confirmed ? `New key confirmed: ${changed.old_key} → ${changed.new_key}` : "Key change not confirmed") : "v5: change the meter's key over the air"}
+                  s={changed ? `Sent inside a sealed command; the meter's reply under the new key confirmed it. From message #${changed.first_message} only the new key works. Block lifted.`
+                             : "The new key travels locked under the meter's own command key. The clone never sees it."} />
+          )}
+          {retry && <Step n="5" tone="ok" t={`The thief tries again: ${retry.verdict} · ${retry.old_epoch_verdict}`}
+                          s="New numbers fail the seal; old numbers hit a retired key. The copied key is useless." />}
         </div>
       )}
-      {blocked && <SwitchOff ids={[HOUSE]} title="The meter is blocked. Switch it off until the inspector arrives:" />}
+      {blocked && (
+        <div className="pf-ctl">
+          {!changed && <button className="btn primary" onClick={async () => setChanged(await post(`/keys/change/${HOUSE}`))}>🔑 Change its key</button>}
+          {changed?.confirmed && !retry && <button className="btn sim" onClick={async () => setRetry(await post("/demo/clone-retry"))}>🕵️ Thief tries again</button>}
+        </div>
+      )}
+      {blocked && !changed && <SwitchOff ids={[HOUSE]} title="Or keep it blocked and switch it off until an inspector arrives:" />}
     </>
   );
 }

@@ -13,4 +13,4 @@ def test_health_says_ok():
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "project": "SilentShield"}
+    assert response.json() == {"status": "ok", "project": "SilentShield", "version": "v5"}

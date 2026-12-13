@@ -1,24 +1,30 @@
 {
   "attack": "Flood 20 forged packets/slot at honest meter #47's ID for 8 slots to burn its rate-limit tickets.",
   "verdicts_during_attack": {
-    "EPOCH_TOO_FAR": 29,
-    "RATE_LIMIT": 139,
-    "ACCEPTED": 1528
+    "TAG_FAIL": 160,
+    "ACCEPTED": 1536
   },
-  "victim_readings_rate_limited": 139,
-  "victim_readings_accepted_during_attack": 0,
+  "victim_readings_rate_limited": 0,
+  "victim_readings_accepted_during_attack": 8,
   "detected": true,
   "time_to_detect_min_after_start": 0.0,
   "alert": {
     "t": 120.0,
     "min_after_start": 0.0,
     "device": 47,
-    "kind": "FLOOD",
+    "kind": "SEAL_GUESSING",
     "detail": ""
   },
-  "stopped": "flood rejected, but the honest meter IS silenced while it lasts (known limit)",
+  "ward_alert": {
+    "t": 120.0,
+    "min_after_start": 0.0,
+    "device": null,
+    "kind": "WARD_SEAL_GUESSING",
+    "detail": "20 broken seals in 60 min across this ward (latest aimed at #47): someone is guessing seals"
+  },
+  "stopped": "FIXED in v5: flood rejected at the seal and the honest meter keeps reporting",
   "energy_lost": false,
   "bill_healed_after_flood": true,
-  "finding": "Confirms the documented honest limit: the rate-limit bucket is spent before the seal check, so a spoofed flood on a real ID drops that meter's genuine readings during the flood. It IS detected (FLOOD alert names the meter) and NO energy is lost (running totals heal the bill), but the meter is temporarily blind.",
-  "proposed_fix": "Optional: give a flooded meter a short 'trusted-seal fast lane' - once its rate limit trips, still run the seal on a small sample so a genuine reading can slip through. Trade-off: costs crypto on junk. Likely NOT worth fixing (running totals already prevent data loss); document as accepted."
+  "finding": "v4: the rate-limit bucket was spent before the seal check, so a spoofed flood on a real ID dropped that meter's genuine readings (0 of 8 accepted). v5 moves the seal before the bucket: forged packets fail the seal and never touch the victim's tickets, so its genuine readings are accepted, and the broken seals raise a SEAL_GUESSING alert for the meter plus WARD_SEAL_GUESSING for the ward.",
+  "proposed_fix": "Done in v5 (gateway/verify.py: seal at check 5, rate limit at check 6; ward-wide broken-seal watch). Cost: one AES-CCM check per forged packet (microseconds), measured in attack A8."
 }

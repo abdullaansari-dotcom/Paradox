@@ -13,6 +13,10 @@ Three safety habits:
   * Self-changing key. Every EPOCH_LEN messages the key is ratcheted forward
     and the old key is thrown away.
   * Tamper switch. Opening the cover seals one last ALARM, then wipes the key.
+  * v5, key change. A sealed REKEY command hands over a brand-new key that starts at a
+    future epoch S. The meter jumps its counter to the start of S (so every message says
+    which key it used) and answers with an ACK sealed under the NEW key, which is what
+    tells the gateway the change worked.
 """
 
 from __future__ import annotations
@@ -20,10 +24,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from silentshield.commands.safety import RelaySafety
-from silentshield.crypto.keys import epoch_of, ratchet
+from silentshield.crypto.keys import EPOCH_LEN, epoch_of, ratchet
 from silentshield.crypto.packet import (
-    Ack, AlarmCode, MsgClass, Reason, decode_command, encode_ack, encode_alarm, encode_total,
-    open_message, seal_message,
+    Ack, Action, AlarmCode, CmdResult, Command, MsgClass, Reason, decode_command, encode_ack,
+    encode_alarm, encode_total, open_message, seal_message,
 )
 
 SAVE_EVERY = 50        # write the counter to flash every 50 messages (flash wears out if written too often)
@@ -86,11 +90,36 @@ class SmartMeter:
             return None
 
         cmd = decode_command(opened.payload)
+        if cmd.action is Action.REKEY:
+            result = self._rekey(opened.header.counter, cmd, now)
+            return self._seal(MsgClass.ACK, encode_ack(Ack(opened.header.counter, result, self.relay_on)))
         result, new_state = self.safety.decide(opened.header.counter, cmd, self.relay_on, now)
         if new_state is not None:
             self.relay_on = new_state
         ack = Ack(opened.header.counter, result, self.relay_on)
         return self._seal(MsgClass.ACK, encode_ack(ack))
+
+    def _rekey(self, cmd_counter: int, cmd: Command, now: float) -> CmdResult:
+        """v5: install a new key from a verified REKEY command. Uses the same command-token
+        rules as ON/OFF: a resend gets the same answer, an older token is a replay."""
+        s = self.safety
+        if cmd_counter == s.last_counter and s.last_result is not None:
+            return s.last_result                               # resend: answer again, change nothing
+        if cmd_counter < s.last_counter:
+            return CmdResult.REPLAY
+        first = cmd.start_epoch * EPOCH_LEN
+        if now > cmd.expires_at:
+            result = CmdResult.EXPIRED
+        elif self.counter >= first or cmd.new_key is None:
+            result = CmdResult.REKEY_TOO_LATE                  # already past S: can't switch cleanly
+        else:
+            self.flash.key = cmd.new_key                        # old key overwritten = gone
+            self.flash.key_epoch = cmd.start_epoch
+            self.counter = first - 1                            # next message is the first of epoch S
+            self.flash.saved_counter = self.counter             # reserve it before use (power-cut safe)
+            result = CmdResult.DONE
+        s.last_counter, s.last_result = cmd_counter, result
+        return result
 
     # ------------------------------------------------------------ sending
     def report(self) -> bytes | None:

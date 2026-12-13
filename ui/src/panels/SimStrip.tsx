@@ -14,7 +14,7 @@ export const ATTACKS: { code: string; name: string; hint: string }[] = [
   { code: "A5", name: "Replay OFF", hint: "Record a real switch-off command and play it again later" },
   { code: "A6", name: "Mass blackout", hint: "A hacked control room tries to switch off every building" },
   { code: "A7", name: "Rigged meter", hint: "The owner rigs his own meter: valid key, but it lies about usage" },
-  { code: "A8", name: "Flood", hint: "1,000 junk messages at once to choke the gateway" },
+  { code: "A8", name: "Flood", hint: "1,000 messages at once, half faking a real meter, to silence it" },
   { code: "A9", name: "Radio blackout", hint: "The radio network is dead for 2 hours" },
   { code: "A10", name: "Open cover", hint: "Open the meter box to steal the secret key" },
   { code: "CONTROL", name: "No attack", hint: "A normal rainy day: it must raise no alarm at all" },

@@ -73,7 +73,7 @@ function ukraineScenes(d: CaseFiles["ukraine"]): Scene[] {
       verdict: "stopped", draw: { owned: true, slow: true, dark: [d.patient.with, d.patient.with, d.patient.with] } },
     { when: "Same afternoon", title: "Blind the defenders",
       then: "They flood the call centres with fake calls so customers can't report the outage, and wipe the operators' computers.",
-      ours: `They flood a gateway with ${d.flood.fired.toLocaleString("en-IN")} messages in one burst. ${d.flood.reached_seal} reach the expensive seal check. The gateway raises its own flood alert.`,
+      ours: `They flood a gateway with ${d.flood.fired.toLocaleString("en-IN")} messages in one burst. Junk dies at the cheapest checks; ${d.flood.reached_seal} fakes fail the seal and never use up the real meter's tickets, so its next reading is still accepted. The gateway raises a seal-guessing alert.`,
       verdict: "stopped", draw: { owned: true, flood: true, dark: [share, share, share] } },
     { when: "Last try", title: "Pretend to be the government",
       then: "Not part of the 2015 attack. We test it because our system has a national-emergency switch.",

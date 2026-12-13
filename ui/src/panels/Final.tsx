@@ -141,8 +141,8 @@ function Deck({ f, b, close }: { f: Final; b: Bench; close: () => void }) {
               {` ${d.header_bytes} B header + 4 B total + ${reading?.seal_bytes ?? d.tag_bytes.READING} B seal = ${reading?.total_bytes ?? ours.bytes_per_reading} B.`} Same proven lock, much smaller envelope.
             </QA>
             <QA q="Isn't a 4-byte seal weak?">
-              A reading's seal is {d.tag_bytes.READING * 8} bits: 1 guess in about 4.3 billion. Guessing is rate-limited and 5 wrong seals raise an
-              alert. A command (ON/OFF) can do real harm, so it gets the full {d.tag_bytes.COMMAND} B seal. The seal size follows the risk.
+              A reading's seal is {d.tag_bytes.READING * 8} bits: 1 guess in about 4.3 billion. A wrong guess dies at the seal and never uses up a real meter's
+              rate-limit tickets. 5 wrong seals on one meter, or 20 across a ward in an hour, raise an alert. A command (ON/OFF) can do real harm, so it gets the full {d.tag_bytes.COMMAND} B seal. The seal size follows the risk.
             </QA>
           </div>
         </>
@@ -165,6 +165,8 @@ function Deck({ f, b, close }: { f: Final; b: Bench; close: () => void }) {
           <QA q="And the key? Doesn't changing it cost memory or messages?">
             The key changes every {d.epoch_messages} messages (one day) by itself: the meter and the gateway both compute the next key from the
             counter, and the old one is deleted. 0 extra messages, 0 extra bytes. A key stolen today can't read yesterday.
+            If a key is copied, the control room can also send the meter a brand-new key in a sealed command (v5); the old key is
+            retired once the meter confirms.
           </QA>
           <QA q="Who remembers the old numbers, then?">
             The gateway, not the meter: the last {d.replay_window} numbers per meter with a {d.fingerprint_bytes}-byte fingerprint each, about
@@ -182,7 +184,7 @@ function Deck({ f, b, close }: { f: Final; b: Bench; close: () => void }) {
       body: (
         <div className="fin-end">
           <div className="fin-layers">
-            <Layer n="1" t="Crypto stops outsiders" s="Eavesdrop, tamper, fake meters, replays, floods: refused at the gateway, cheapest check first." />
+            <Layer n="1" t="Crypto stops outsiders" s="Eavesdrop, tamper, fake meters, replays, floods: refused at the gateway, cheapest check first. A copied key can be changed over the air." />
             <Layer n="2" t="Physics stops insiders" s="Even with a stolen key, energy can't vanish: the transformer is the witness, and the thief is named." />
             <Layer n="3" t="Rules stop the control room" s={`Max ${Math.round(d.off_limit * 100)}% OFF in 10 min, ${Math.round(d.slow_limit * 100)}% in an hour, ${Math.round(d.dark_cap * 100)}% ever. Hospitals need two people. A whole-city blackout needs the President's, Prime Minister's and Home Minister's keys, checked by every gateway.`} />
           </div>
@@ -342,10 +344,10 @@ function Limits({ s }: { s: Bench["summary"] }) {
       s: `Someone hiding only 10% looks like a quiet week: named in ${pct(tiny?.share_named_5d)} of runs within 5 days, street flagged in ${pct(tiny?.share_flagged)}. Hiding 20% or more: named within 5 days. An inspector checks flagged streets anyway.` },
     { t: "Many thieves on one street share the blame",
       s: `With 10 thieves on one transformer, ${pct(many?.share_named_5d)} are named in 5 days. The transformer itself is flagged every time, so the inspector still goes there.` },
-    { t: "Seal guessing spread over many meters has no city-wide alarm yet",
-      s: "Every forged seal still fails (nothing gets in), and 5 wrong seals on one meter raise an alert. A slow guess spread over all meters is not yet summed city-wide." },
-    { t: "Flooding a real meter's ID silences it during the flood",
-      s: "Detected at once (FLOOD alert names the meter) and no energy is lost: the next reading carries the full running total." },
+    { t: "Seal guessing is summed per ward, not across the whole city",
+      s: "Every forged seal still fails (nothing gets in). 5 on one meter or 20 in one ward within an hour raise an alert. A very slow guess spread over all 3 wards stays under both." },
+    { t: "A key change can't rescue a fully copied meter",
+      s: "The new key is sent under the meter's command key. A thief who copied the whole meter (both keys) can follow the change, so that meter still needs an inspector visit." },
     { t: "A clone whose real message is lost forever is not exposed",
       s: "But it can't lower the bill: the next real reading carries the true running total, and a bill that stays low is caught by the transformer." },
     { t: "This is a simulation, and the demo control API has no login",

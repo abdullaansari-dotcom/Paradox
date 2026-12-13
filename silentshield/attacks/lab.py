@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 import random
+import time
 import sys
 from collections import Counter
 from dataclasses import asdict, dataclass, field
@@ -55,12 +56,13 @@ class Card:
 
 # ---------------------------------------------------------------- Phase 13: picture data
 # The gateway's 7 checks in plain words (same order as gateway/verify.py).
+# v5: the seal is checked BEFORE the "too fast?" ticket, so fakes can't spend a real meter's tickets.
 GATES = ["Is it a real message?", "Is it one of our meters?", "Is the meter blocked?",
-         "Is it arriving too fast?", "Is it new (not a repeat)?", "Does the seal match?",
+         "Is it new (not a repeat)?", "Does the seal match?", "Is it arriving too fast?",
          "Does the number make sense?"]
 GATE_OF = {"MALFORMED": 1, "BAD_VERSION": 1, "BAD_CLASS": 1, "UNKNOWN_DEVICE": 2, "QUARANTINED": 3,
-           "RATE_LIMIT": 4, "DUPLICATE": 5, "TOO_OLD": 5, "TAG_FAIL": 6, "EPOCH_TOO_FAR": 6,
-           "CLONE_DETECTED": 6, "TOTAL_WENT_DOWN": 7, "IMPOSSIBLE_JUMP": 7}
+           "DUPLICATE": 4, "TOO_OLD": 4, "TAG_FAIL": 5, "EPOCH_TOO_FAR": 5, "RETIRED_KEY": 5,
+           "CLONE_DETECTED": 5, "RATE_LIMIT": 6, "TOTAL_WENT_DOWN": 7, "IMPOSSIBLE_JUMP": 7}
 
 
 def gates(stop: int | None) -> list[dict]:
@@ -385,36 +387,47 @@ def a8_flood() -> Card:
     rng = random.Random(7)
     junk = [rng.randbytes(rng.randint(1, 40)) for _ in range(500)]                 # random garbage
     key = derive_device_key(demo_master_key(999), VICTIM)
-    junk += [seal_message(key, MsgClass.READING, VICTIM, 5000 + i, encode_total(1)) for i in range(500)]
+    nxt = sim.fleet.meters[VICTIM].counter + 1           # the smart attacker uses the NEXT real numbers
+    junk += [seal_message(key, MsgClass.READING, VICTIM, nxt + i % 60, encode_total(1)) for i in range(500)]
+    t0 = time.perf_counter()
     verdicts = _receive_all(sim, junk)
-    got_past = verdicts.get("TAG_FAIL", 0) + verdicts.get("EPOCH_TOO_FAR", 0)
-    crypto_runs = verdicts.get("TAG_FAIL", 0)          # EPOCH_TOO_FAR is decided before any crypto
+    burst_ms = (time.perf_counter() - t0) * 1000
+    crypto_runs = verdicts.get("TAG_FAIL", 0)
+    sim.run_hours(1)                                   # the real meter keeps reporting right after
+    real = Counter(d.verdict.value for d in sim.last_decisions if d.device_id == VICTIM)
+    victim_ok = real.get("ACCEPTED", 0) > 0 and real.get("RATE_LIMIT", 0) == 0
     alerts = _alerts(sim)
     by_gate: Counter = Counter()
     for verdict, n in verdicts.items():
         by_gate[GATE_OF.get(verdict, 0)] += n
     visual = {
         "scene": "flood",
-        "try": f"Fire {len(junk)} messages at the gateway in one burst to choke it.",
+        "try": f"Fire {len(junk)} messages at the gateway in one burst, half of them pretending to be "
+               f"house #{VICTIM}, to choke it and silence the real meter.",
         "gates": [g | {"stopped": by_gate.get(g["n"], 0)} for g in gates(None)],
-        "stop_label": "Cheapest checks first + rate limit",
-        "stop_reason": "Junk dies at the first, cheapest checks. Fakes run out of 'tickets' (rate limit) "
-                       "before the expensive seal check.",
-        "result": f"Only {crypto_runs} of {len(junk)} reached the seal check. FLOOD alert raised.",
+        "stop_label": "Cheapest checks first + seal before ticket (v5)",
+        "stop_reason": "Junk dies at the first, cheapest checks. The fakes die at the seal: they never "
+                       f"spend house #{VICTIM}'s tickets, so the real meter still gets through.",
+        "result": f"{crypto_runs} fakes broke at the seal in {burst_ms:.0f} ms for the whole burst. "
+                  f"House #{VICTIM}'s real reading: accepted. Seal-guessing alerts raised.",
         "counts": [{"label": f"stopped at check {g}", "value": n, "tone": "ok"} for g, n in sorted(by_gate.items()) if g],
         "total": len(junk),
     }
     return Card(
         "A8", "Flood the gateway",
         f"Fired {len(junk)} messages in one burst: 500 random junk, 500 well-formed fakes as house #{VICTIM}.",
-        f"Cheap checks first: junk dies at the format/version/ID checks without any crypto; the fakes "
-        f"run out of rate-limit tickets. Only {got_past} of {len(junk)} got past the cheap checks, and "
-        f"{crypto_runs} reached the expensive seal check. FLOOD alert raised.",
+        f"Cheap checks first: junk dies at the format/version/ID checks without any crypto. v5: the "
+        f"{crypto_runs} fakes reach the seal check and all fail there (the whole burst took {burst_ms:.0f} ms), "
+        f"so they never spend house #{VICTIM}'s rate-limit tickets. The real meter's next reading was "
+        f"{'accepted' if victim_ok else 'NOT accepted'}.",
         dict(verdicts), alerts,
-        got_past <= 10 and any("FLOOD" in a for a in alerts), "instant",
-        "Phase 4: cheapest checks first + token bucket",
-        [f"Honest limit: during the flood, #{VICTIM}'s real readings also wait for tickets. "
-         "No energy is lost: the next reading carries the full running total."], visual)
+        victim_ok and verdicts.get("ACCEPTED", 0) == 0 and any("SEAL_GUESSING" in a for a in alerts),
+        "instant",
+        "v5: seal before ticket + ward-wide broken-seal watch",
+        ["v4 spent the ticket BEFORE the seal: this same flood silenced the real meter (red team R02). "
+         "Fixed in v5.",
+         "Honest limit: a flood big enough to overload the gateway's processor is radio jamming, "
+         "outside what any message format can stop."], visual)
 
 
 def a9_blackout() -> Card:

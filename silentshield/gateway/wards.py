@@ -8,6 +8,9 @@ knows the 60 homes and 4 transformers of its ward.
                      Ward 1 gateway ...
                      Ward 3 gateway ...
 
+v5, ward keys: each gateway is built with ONLY its ward's key cupboard
+(`CityKeys.ward_store(w)`). Steal the Ward 2 gateway and you get Ward 2's keys, nothing else.
+
 Why split by ward (fault isolation): if Ward 2's gateway dies, Wards 1 and 3 keep
 working. Ward 2's meters keep sealing RUNNING totals, so when its gateway comes back
 nothing is lost: the next reading carries all the energy used in between.
@@ -21,7 +24,7 @@ from __future__ import annotations
 
 from collections import ChainMap
 
-from silentshield.crypto.keys import KeyStore
+from silentshield.crypto.keys import CityKeys, KeyStore
 from silentshield.crypto.packet import Action, Reason, peek_header
 from silentshield.gateway.breaker import Gate
 from silentshield.gateway.eventlog import EventLog
@@ -85,7 +88,7 @@ class CityGateways:
         self.quarantined = ChainMap(*(g.quarantined for g in gateways.values()))
 
     @classmethod
-    def for_city(cls, store: KeyStore, city, log: EventLog | None = None) -> "CityGateways":
+    def for_city(cls, store: "KeyStore | CityKeys", city, log: EventLog | None = None) -> "CityGateways":
         log = log or EventLog()
         ward_of = {hid: h.ward for hid, h in city.houses.items()}
         ward_of.update({tid: t.ward for tid, t in city.transformers.items()})
@@ -95,7 +98,8 @@ class CityGateways:
             roles = {hid: "house" for hid, h in city.houses.items() if h.ward == w}
             roles.update({tid: "transformer" for tid in trs})
             topology = {tid: list(t.house_ids) for tid, t in trs.items()}
-            gws[w] = Gateway(store, roles, log=log, topology=topology)
+            ward_store = store.ward_store(w) if isinstance(store, CityKeys) else store
+            gws[w] = Gateway(ward_store, roles, log=log, topology=topology)
         return cls(gws, ward_of, log)
 
     # ------------------------------------------------------------ routing
@@ -128,6 +132,9 @@ class CityGateways:
 
     def send_command(self, device_id: int, action: Action, packet: bytes, now: float) -> Gate:
         return self.gateway_for(device_id).send_command(device_id, action, packet, now)
+
+    def begin_rekey(self, device_id: int, now: float) -> tuple[int, bytes]:
+        return self.gateway_for(device_id).begin_rekey(device_id, now)
 
     def quarantine(self, device_id: int, why: str, now: float) -> None:
         self.gateway_for(device_id).quarantine(device_id, why, now)

@@ -36,10 +36,11 @@ def test_mass_blackout_is_contained():
     assert "MASS_DISCONNECT_BLOCKED" in card.alerts
 
 
-def test_flood_never_reaches_the_crypto():
+def test_flood_cannot_silence_the_real_meter():
     card = run("A8")
-    assert card.reasons.get("TAG_FAIL", 0) == 0
-    assert card.reasons["RATE_LIMIT"] > 400
+    assert card.stopped
+    assert card.reasons.get("RATE_LIMIT", 0) == 0           # v5: fakes never spend tickets
+    assert card.reasons["TAG_FAIL"] == 500                  # they all break at the seal
 
 
 def test_cards_are_json_ready_for_the_ui():
@@ -73,12 +74,12 @@ def test_tamper_card_highlights_the_flipped_byte_and_seal_gate():
     v = run("A2").visual
     assert v["flip"]["before"] != v["flip"]["after"]
     assert v["packet"]["hex"][v["flip"]["byte"]] == v["flip"]["after"]
-    assert next(g for g in v["gates"] if g["state"] == "stop")["n"] == 6      # the seal check
+    assert next(g for g in v["gates"] if g["state"] == "stop")["n"] == 5      # the seal check (v5 order)
 
 
 def test_replay_card_stops_at_the_token_gate():
     v = run("A4").visual
-    assert next(g for g in v["gates"] if g["state"] == "stop")["n"] == 5
+    assert next(g for g in v["gates"] if g["state"] == "stop")["n"] == 4      # replay window (v5 order)
     assert v["token"]["replayed"] < v["token"]["latest"]
 
 

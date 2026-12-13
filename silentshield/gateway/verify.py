@@ -6,11 +6,22 @@ away at the first one it fails:
   1. Is it a proper message?            MALFORMED / BAD_VERSION / BAD_CLASS
   2. Is it a meter we installed?        UNKNOWN_DEVICE
   3. Is the meter blocked?              QUARANTINED
-  4. Too many messages too fast?        RATE_LIMIT
-  5. Seen this token before?            DUPLICATE / TOO_OLD        (look only, no ticking)
-  6. Does the seal match? (crypto)      TAG_FAIL / EPOCH_TOO_FAR / CLONE_DETECTED
+  4. Seen this token before?            DUPLICATE / TOO_OLD        (look only, no ticking)
+  5. Does the seal match? (crypto)      TAG_FAIL / EPOCH_TOO_FAR / RETIRED_KEY / CLONE_DETECTED
+  6. Too many messages too fast?        RATE_LIMIT                 (v5: AFTER the seal)
   7. Does the number make sense?        TOTAL_WENT_DOWN / IMPOSSIBLE_JUMP
   -> ACCEPTED: only now is the window box ticked and the key checkpoint moved.
+
+v5, "check the ID card before punching the ticket": the per-meter ticket (rate limit)
+is spent only by messages whose seal PROVED they came from that meter. In v4 the
+ticket was spent before the seal, so anyone could shout "I am meter 47" twenty times
+and silence the real meter 47. Fakes now die at the seal check (crypto is cheap: the
+bench measures thousands per second) and never touch a real meter's tickets.
+
+Fakes are still counted, two ways:
+  * per claimed meter:   5 broken seals in an hour  -> SEAL_GUESSING (names the target)
+  * per ward gateway:   20 broken seals in an hour  -> WARD_SEAL_GUESSING, even when the
+    attacker spreads the guesses over many meters so no single meter reaches 5.
 
 Everything is written to the EventLog with its reason. Single rejections are
 normal (rain, duplicates); alerts are raised only for patterns or for events
@@ -21,11 +32,11 @@ Run `python -m silentshield.gateway.verify` for one rainy simulated day.
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import defaultdict, deque
 from dataclasses import dataclass
 from enum import Enum
 
-from silentshield.crypto.keys import KeyStore
+from silentshield.crypto.keys import KeyStore, epoch_of
 from silentshield.crypto.packet import (
     Ack, Action, AlarmCode, Header, MsgClass, Reason, decode_ack, decode_alarm, decode_total,
     open_message, peek_header,
@@ -58,6 +69,7 @@ class Verdict(str, Enum):
     # check 6
     TAG_FAIL = "TAG_FAIL"
     EPOCH_TOO_FAR = "EPOCH_TOO_FAR"
+    RETIRED_KEY = "RETIRED_KEY"            # v5: sealed with a key that was changed (a thief's copy)
     CLONE_DETECTED = "CLONE_DETECTED"
     # check 7
     TOTAL_WENT_DOWN = "TOTAL_WENT_DOWN"
@@ -70,7 +82,14 @@ class Verdict(str, Enum):
 
 
 # Problems that can't be caused by rain or a glitch: alert on the first one.
-ALERT_IMMEDIATELY = {Verdict.CLONE_DETECTED, Verdict.TOTAL_WENT_DOWN, Verdict.IMPOSSIBLE_JUMP}
+ALERT_IMMEDIATELY = {Verdict.CLONE_DETECTED, Verdict.TOTAL_WENT_DOWN, Verdict.IMPOSSIBLE_JUMP,
+                     Verdict.RETIRED_KEY}
+
+# v5: broken seals counted for the whole ward gateway, not per claimed meter ID.
+# A rainy day breaks ~2-3 seals an hour per ward (radio noise), far below this.
+WARD_SEAL_LIMIT = 20             # broken seals ...
+WARD_SEAL_WINDOW_MIN = 60        # ... within this many minutes
+REKEY_LEAD_EPOCHS = 1            # a new key starts this many epochs after the newest one we've seen
 
 
 @dataclass(frozen=True)
@@ -109,7 +128,9 @@ class Gateway:
         self.lines = LineWatch()
         self.switched_off: set[int] = set()                  # learned from verified ACKs
         self.emergency = None
-        self.protected: set[int] = set()       # critical sites (hospital, pumps, signals): set when installed                                # EmergencyVerifier: officials' PUBLIC keys
+        self.protected: set[int] = set()       # critical sites (hospital, pumps, signals): set when installed
+        self.broken_seals: deque[float] = deque()    # v5: times of broken seals at THIS gateway
+        self._ward_alert_at: float | None = None
 
     @classmethod
     def for_city(cls, store: KeyStore, city, **kw) -> "Gateway":
@@ -180,11 +201,7 @@ class Gateway:
                                Verdict.DISCONNECTED.value, "blocked and switched off: ignored")
                 return Decision(Verdict.DISCONNECTED, dev, header.counter, header.msg_class)
             return self._reject(now, header, Verdict.QUARANTINED, self.quarantined[dev])
-        # 4. flooding?
-        if not self.limiter.allow(dev, now):
-            return self._reject(now, header, Verdict.RATE_LIMIT)
-
-        # 5. seen before? (look only)
+        # 4. seen before? (look only)
         window = self.windows[dev]
         seen = window.check(header.counter, packet)
         if seen is Seen.TOO_OLD:
@@ -192,8 +209,18 @@ class Gateway:
         if seen is Seen.SAME:
             return self._reject(now, header, Verdict.DUPLICATE, "identical copy (network)")
 
-        # 6. seal (the expensive crypto check)
+        # 5. seal (the crypto check). v5: BEFORE any ticket is spent.
         opened = open_message(packet, self.store.key_for)
+        if not opened.ok and opened.reason.value == Verdict.TAG_FAIL.value:
+            old_key = self.store.old_line_key(header)
+            if old_key is not None:
+                # a key change is pending: maybe the meter never received it and still uses the old line
+                retry = open_message(packet, lambda h: old_key)
+                if retry.ok:
+                    self.store.cancel_rekey(dev)
+                    self.log.event(now, dev, header.counter, "KEY", False, "REKEY_NOT_RECEIVED",
+                                   "meter still uses its old key: key change cancelled, send it again")
+                    opened = retry
         if not opened.ok:
             return self._reject(now, header, Verdict(opened.reason.value))
         if seen is Seen.DIFFERENT:
@@ -201,6 +228,10 @@ class Gateway:
             self.quarantine(dev, "CLONE_DETECTED", now)
             return self._reject(now, header, Verdict.CLONE_DETECTED,
                                 "same token, different content, valid seal")
+
+        # 6. flooding? Only a PROVEN message from this meter spends its ticket.
+        if not self.limiter.allow(dev, now):
+            return self._reject(now, header, Verdict.RATE_LIMIT, "this meter itself sends too fast")
 
         assert opened.payload is not None
         if header.msg_class is MsgClass.ALARM:
@@ -233,7 +264,8 @@ class Gateway:
     def _accept(self, now: float, header: Header, packet: bytes, total: int | None = None,
                 alarm: AlarmCode | None = None, ack: Ack | None = None) -> Decision:
         self.windows[header.device_id].mark(header.counter, packet)   # tick the box only now
-        self.store.mark_verified(header)                               # move key checkpoint only now
+        if self.store.mark_verified(header):                           # move key checkpoint only now
+            self._key_changed(header.device_id, header.counter, now)
         if total is not None:
             detail = f"total {total} Wh"
         elif alarm is not None:
@@ -247,11 +279,46 @@ class Gateway:
         return Decision(Verdict.ACCEPTED, header.device_id, header.counter, header.msg_class,
                         total, alarm, ack)
 
+    def _key_changed(self, dev: int, counter: int, now: float) -> None:
+        """v5: the first message under the NEW key arrived: the old key is retired."""
+        self.log.event(now, dev, counter, "KEY", True, "KEY_CHANGED",
+                       "first message under the new key: old key retired")
+        if self.quarantined.get(dev) == "CLONE_DETECTED":
+            # the clone only had the OLD key: from now on its messages fail at the seal
+            del self.quarantined[dev]
+            self.log.event(now, dev, None, "KEY", True, "UNBLOCKED",
+                           "was CLONE_DETECTED: the copied key no longer works")
+
+    def begin_rekey(self, device_id: int, now: float) -> tuple[int, bytes]:
+        """v5: make a new key for one meter, starting just after the newest epoch we've seen."""
+        start = epoch_of(self.windows[device_id].highest) + REKEY_LEAD_EPOCHS
+        new_key = self.store.begin_rekey(device_id, start)
+        self.log.event(now, device_id, None, "COMMAND", True, "CMD_REKEY",
+                       f"new key starts at epoch {start} (message #{start * 96})")
+        return start, new_key
+
+    def _watch_broken_seals(self, now: float, detail: str) -> str | None:
+        """v5: broken seals across the WHOLE ward, so spreading guesses over many IDs doesn't hide."""
+        self.broken_seals.append(now)
+        while self.broken_seals and self.broken_seals[0] < now - WARD_SEAL_WINDOW_MIN:
+            self.broken_seals.popleft()
+        if len(self.broken_seals) < WARD_SEAL_LIMIT:
+            return None
+        if self._ward_alert_at is not None and now - self._ward_alert_at < WARD_SEAL_WINDOW_MIN:
+            return None
+        self._ward_alert_at = now
+        self.log.alert(now, None, "WARD_SEAL_GUESSING",
+                       f"{len(self.broken_seals)} broken seals in {WARD_SEAL_WINDOW_MIN} min across this "
+                       f"ward ({detail}): someone is guessing seals")
+        return "WARD_SEAL_GUESSING"
+
     def _reject(self, now: float, header: Header | None, verdict: Verdict, detail: str = "") -> Decision:
         dev = header.device_id if header else None
         self.log.event(now, dev, header.counter if header else None,
                        header.msg_class.name if header else None, False, verdict.value, detail)
         alert = None
+        ward_alert = (self._watch_broken_seals(now, f"latest aimed at #{dev}")
+                      if verdict is Verdict.TAG_FAIL else None)
         if dev is not None:
             if verdict in ALERT_IMMEDIATELY:
                 alert = verdict.value if self.rules.may_alert(dev, verdict.value, now) else None
@@ -259,6 +326,7 @@ class Gateway:
                 alert = self.rules.observe(dev, verdict.value, now)
             if alert:
                 self.log.alert(now, dev, alert, detail)
+        alert = alert or ward_alert
         return Decision(verdict, dev, header.counter if header else None,
                         header.msg_class if header else None, alert=alert)
 
