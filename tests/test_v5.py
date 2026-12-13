@@ -228,3 +228,45 @@ def test_change_key_refused_for_a_meter_with_open_cover():
     live.sim.fleet.meters[47].tampered = True
     with pytest.raises(PermissionError):
         live.change_key(47)
+
+
+def test_unblock_after_a_long_block_catches_the_key_up():
+    """Bug found live: a meter blocked for > 30 days was refused forever (EPOCH_TOO_FAR) after unblock,
+    because the gateway's key copy stood still while the meter kept turning its key every day."""
+    from silentshield.api.live import LiveCity
+    live = LiveCity()
+    live.sim.run_hours(2)
+    hid = next(h for h, x in live.sim.city.houses.items() if x.ward == 1 and not x.critical)
+    live.block(hid)
+    live.sim.run_hours(24 * 35)                                # 35 days blocked: > 30-day look-ahead
+    live.unblock(hid)
+    seen = []
+    for _ in range(8):                                          # 2 hours of 15-minute slots
+        live.tick()
+        seen += [d.verdict.value for d in live.sim.last_decisions if d.device_id == hid]
+    assert seen and all(v == "ACCEPTED" for v in seen), set(seen)
+
+
+def test_fake_header_cannot_drag_the_key_forward_on_unblock():
+    from silentshield.crypto.keys import KeyStore
+    store = KeyStore(MASTER)
+    store.register(5)
+    assert store.resync(5, 40, lambda key: False) is False       # seal didn't open: no move
+    assert store._checkpoint[5][0] == 0
+
+
+def test_unblock_clears_the_blocked_status_shown_on_screen():
+    """Bug found live: after Unblock the house still showed QUARANTINED (trust verdict kept), so the
+    button kept saying Unblock although its readings were accepted."""
+    from silentshield.api.live import LiveCity, _house_status
+    live = LiveCity()
+    live.sim.run_hours(2)
+    hid = next(h for h, x in live.sim.city.houses.items() if x.ward == 1 and not x.critical)
+    gw = live.gateway.gateway_for(hid)
+    live.block(hid)
+    gw.trust.status[hid] = __import__("silentshield.gateway.trust", fromlist=["Trust"]).Trust.QUARANTINED
+    assert _house_status(gw, hid) == "QUARANTINED"
+    live.unblock(hid)
+    assert _house_status(gw, hid) == "TRUSTED"
+    live.tick()
+    assert all(d.verdict.value == "ACCEPTED" for d in live.sim.last_decisions if d.device_id == hid)

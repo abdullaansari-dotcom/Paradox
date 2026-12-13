@@ -2,7 +2,7 @@
 //   windows       warm = power ON, dark = switched OFF by a command
 //   LED band      on each roof edge = trust (cyan trusted, amber suspect, pulsing red quarantined)
 //   moving dots   real messages from /live (cyan accepted, red rejected), house → pole → ward gateway
-//   gateway rings 7 checks; ring 6 flashes red when a fake dies at the seal; grey when the gateway is down
+//   gateway rings 7 checks; ring 5 flashes red when a fake dies at the seal (v5 order); grey when the gateway is down
 //   twin bars     transformer witness: energy SENT (blue) vs energy REPORTED (cyan), gap in red
 //
 // Performance: 180 buildings are drawn with INSTANCING (one draw call per layer, not per house).
@@ -584,12 +584,12 @@ function WardGateway({ ward, pos }: { ward: number; pos: THREE.Vector3 }) {
   useFrame(() => {
     const { pulses, meters } = useStore.getState();
     const now = performance.now();
-    // a rejected message from THIS ward is arriving: flash ring 6 (the seal check)
+    // a rejected message from THIS ward is arriving: flash ring 5 (the seal check, v5 order)
     const hot = !down && pulses.some((p) => !p.ok && meters[p.device]?.ward === ward && now - p.born > 1200 && now - p.born < 2200);
     mats.current.forEach((m, i) => {
       if (!m) return;
       if (down) m.color.copy(C.ringDown);
-      else m.color.copy(hot && i === 5 ? C.bad : C.packet).multiplyScalar(hot && i === 5 ? 1 : 0.3 + 0.06 * i);
+      else m.color.copy(hot && i === 4 ? C.bad : C.packet).multiplyScalar(hot && i === 4 ? 1 : 0.3 + 0.06 * i);
     });
   });
   // face the cabinet toward the city centre

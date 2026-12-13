@@ -59,6 +59,7 @@ if TYPE_CHECKING:
 KEY_BYTES = 32                        # 256-bit keys (key size adds 0 bytes to messages)
 SALT = b"silentshield-v2/keys"        # fixed label so our keys never clash with another system's
 EPOCH_LEN = 96                        # messages per key epoch (96 x 15 min = 1 day of readings)
+RESYNC_MAX_EPOCHS = 400                # an operator unblock may catch up at most ~400 days of key turns
 MAX_EPOCH_AHEAD = 30                  # gateway refuses to jump more than ~30 days ahead in one go
 
 
@@ -216,6 +217,25 @@ class KeyStore:
         self._advance(dev, epoch)
         return False
 
+    def resync(self, device_id: int, epoch: int, opens) -> bool:
+        """After a long operator block: the gateway refused the meter's messages for days, so its
+        key copy stayed behind while the meter turned its key forward every day. Walk the current
+        key line forward to `epoch`, and keep it ONLY if `opens(key)` is True (the meter's own
+        sealed message opens with it). A fake header can't move us: its seal won't open."""
+        if device_id not in self._known or device_id in self._pending:
+            return False
+        cp_epoch, cp_key = self._checkpoint[device_id]
+        steps = epoch - cp_epoch
+        if steps <= MAX_EPOCH_AHEAD or steps > RESYNC_MAX_EPOCHS:
+            return False                                       # nothing to do, or absurdly far
+        key = cp_key
+        for _ in range(steps):
+            key = ratchet(key)
+        if not opens(key):
+            return False
+        self._checkpoint[device_id] = (epoch, key)
+        return True
+
     def _advance(self, dev: int, epoch: int) -> None:
         cp_epoch, _ = self._checkpoint[dev]
         if epoch > cp_epoch:
@@ -311,6 +331,10 @@ class CityKeys:
         if store is None:
             raise KeyError(f"device {device_id} belongs to no ward")
         return store.begin_rekey(device_id, start_epoch)
+
+    def resync(self, device_id: int, epoch: int, opens) -> bool:
+        store = self._store(device_id)
+        return store.resync(device_id, epoch, opens) if store else False
 
     def cancel_rekey(self, device_id: int) -> bool:
         store = self._store(device_id)

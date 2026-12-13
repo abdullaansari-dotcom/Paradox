@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SilentShield: Literature Survey</title>
+<style>
+  @page { size: A4; margin: 20mm 18mm 20mm 18mm; }
+  body { font-family: Cambria, Georgia, "Times New Roman", serif; font-size: 10.6pt; line-height: 1.45; color: #1d232a; }
+  h1 { font-size: 21pt; margin: 0 0 4pt; line-height: 1.15; }
+  h2 { font-size: 13.5pt; margin: 18pt 0 6pt; padding-top: 4pt; border-top: 1px solid #c9cfd4; break-after: avoid; }
+  h3 { font-size: 11.2pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; text-align: justify; }
+  .sub { font-size: 11pt; color: #4a565c; margin-bottom: 2pt; }
+  .meta { font-size: 9.5pt; color: #4a565c; margin-bottom: 12pt; }
+  .abstract { background: #f3f5f6; border: 1px solid #d5dadc; padding: 9pt 11pt; margin: 8pt 0 6pt; }
+  .abstract p { margin: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 10pt; font-size: 9.3pt; line-height: 1.32; break-inside: auto; }
+  th, td { border: 1px solid #c9cfd4; padding: 4pt 5pt; vertical-align: top; text-align: left; }
+  th { background: #1f2a30; color: #fff; font-weight: bold; }
+  tr { break-inside: avoid; }
+  td.k { font-weight: bold; width: 17%; }
+  .new { color: #8a3b10; font-weight: bold; }
+  .note { font-size: 9.4pt; color: #4a565c; }
+  .box { border-left: 3px solid #2f6f73; background: #f3f8f8; padding: 6pt 10pt; margin: 6pt 0 10pt; }
+  .box p { margin: 0 0 4pt; }
+  .box p:last-child { margin: 0; }
+  ol.refs { font-size: 9.1pt; line-height: 1.35; padding-left: 20pt; }
+  ol.refs li { margin-bottom: 3.5pt; break-inside: avoid; }
+  a { color: #1f4f8a; text-decoration: none; word-break: break-all; }
+  sup { font-size: 7.5pt; }
+  .c { font-family: Consolas, "Courier New", monospace; font-size: 9.3pt; }
+  ul { margin: 0 0 7pt; padding-left: 17pt; }
+  li { margin-bottom: 2.5pt; }
+</style>
+</head>
+<body>
+
+<h1>SilentShield: Literature Survey</h1>
+<div class="sub">Securing smart-meter telemetry and remote ON/OFF commands for a city electricity network: what already exists, and what we built</div>
+<div class="meta">Team PARADOX (Samuel, Abdulla, Aditya, Advit) · B.M.S. College of Engineering · Hacker Town, IEEE Week 2026 · PS4: Protecting the City's Data · Version 5, 13 December 2026</div>
+
+<div class="abstract"><p><b>Abstract.</b> Smart meters report energy use over shared radio and accept remote connect/disconnect commands. That creates three risks: forged or replayed readings, a meter that lies while holding a valid key, and a hacked control room that switches off a city. This survey reviews the standards, products and research that already address each risk, then states plainly which parts of SilentShield are reused as they are and which parts are our own design, with the measured result for each. We did not invent new cryptography. SilentShield's contribution is a combination of known building blocks placed at the ward gateway: risk-sized seals in a 16-byte packet, clone detection from counter collisions, a transformer "physics witness" for meters that lie, a gateway that does not trust the control room for mass switch-offs, and (new in version 5) seal-before-rate-limit ordering and an over-the-air key change. Every number in this document comes from our own runs, and the file that holds each number is named in Section 8.</p></div>
+
+<h2>1. The problem and why it matters</h2>
+<p>India is in the middle of a national smart-meter rollout. Under the Revamped Distribution Sector Scheme (RDSS), the target is 25 crore smart prepaid meters, with the deadline extended to March 2028. As of December 2025, about 20.33 crore smart meters had been sanctioned and 4.93 crore installed [1][2]. Each of these meters sends readings that become a bill, and most can be switched off remotely.</p>
+<p>Anderson and Fuloria warned in 2010 that a remote off switch in every meter is a <i>strategic vulnerability</i>: an attacker who controls it could cause blackouts. They proposed shared control and local override before nationwide rollout [3]. The attacks in Section 2 show the warning was justified.</p>
+<p>Our scenario: three Bengaluru wards with 192 meters (180 buildings, including a hospital, traffic signals and a water pump, plus 12 transformer meters) and one gateway per ward. Meters and radio are simulated. The gateway, cryptography and control room are real code.</p>
+
+<h2>2. Real attacks that motivate the design</h2>
+<table>
+<tr><th style="width:21%">Incident</th><th>What happened</th><th style="width:30%">Lesson we took</th></tr>
+<tr><td class="k">Ukraine, 23 Dec 2015</td><td>Attackers used stolen credentials to operate three distribution companies' control systems remotely and opened breakers. About 225,000 customers lost power, and operators fell back to manual control [4][5].</td><td>A trusted control room is a single point of failure. Limits on mass switch-off must sit <i>below</i> the control room.</td></tr>
+<tr><td class="k">Ukraine, Dec 2016 (Industroyer / CrashOverride)</td><td>Malware that speaks grid protocols directly could open breakers. Part of Kyiv lost power for about an hour. ESET and Dragos analysed it, with different levels of confidence about its exact role [6][7].</td><td>Attacks can be automated and fast. A gateway rule must act in milliseconds, without waiting for a human.</td></tr>
+<tr><td class="k">Caracas, 3 Jan 2026</td><td>A blackout during a US military operation. US officials and news reports say cyber operations were used. Independent analysts say physical damage to substations probably played a part, and the cause is not independently verified. Some areas were dark for up to 36 hours [8][9][10].</td><td>We use it only as a stress test (36 dark hours, many meters silent at once). We make <b>no claim</b> about how it was caused.</td></tr>
+<tr><td class="k">False-data injection (research)</td><td>Liu, Ning and Reiter showed that an attacker who knows the grid's configuration can inject false measurements that pass standard bad-data detection [11].</td><td>Valid-looking data is not proof of true data. This is why we add a physics check next to the crypto check.</td></tr>
+</table>
+
+<h2>3. Existing technology, layer by layer</h2>
+
+<h3>3.1 Smart-meter protocols: DLMS/COSEM and India's companion standards</h3>
+<p>DLMS/COSEM (the IEC 62056 series) is the main international meter data standard. Its most widely used security profile, Security Suite 0, uses AES-GCM-128 with an <i>invocation counter</i>: a number that increases with every message and is part of the nonce, so a replayed message is refused [12][13]. In implementations we checked, the authentication tag is 12 bytes [14]. Suites 1 and 2 add public-key cryptography [12]. India's IS 15959 is a companion specification of IEC 62056 for Indian meters, and IS 16444 specifies smart meter hardware [15][16].</p>
+<p><b>Relation to SilentShield.</b> Our idea of "a counter in every message, checked by the receiver" is the same idea DLMS uses. We did not implement DLMS. SilentShield uses its own fixed 16-byte packet so the size can be measured exactly. A real deployment would carry the same protections inside DLMS framing.</p>
+
+<h3>3.2 Sealing each message: AES-CCM, short tags, OSCORE, DTLS</h3>
+<p>AES-CCM (RFC 3610) is authenticated encryption: it hides the data and adds a <i>tag</i> (our word: "seal") that breaks if any bit changes. Its tag length is a parameter from 4 to 16 bytes [17]. Short tags are already used in practice. IEEE 802.15.4 defines security levels with 4-, 8- and 16-byte integrity codes (MIC-32/64/128) [18][19]. LoRaWAN 1.0.x uses a 4-byte MIC taken from AES-CMAC, together with a frame counter for replay protection [20][21].</p>
+<p>For IP devices, DTLS 1.2/1.3 (RFC 6347, RFC 9147) protects a connection, which needs a handshake and per-record headers [22][23]. OSCORE (RFC 8613) protects each message on its own, which suits constrained devices [24]. NIST standardised the Ascon family for small devices in SP 800-232 (August 2025) [25].</p>
+<div class="box">
+<p><b>What existed:</b> variable tag lengths (CCM, 802.15.4) and 4-byte tags (LoRaWAN, 802.15.4).</p>
+<p><b>What we changed:</b> inside one protocol, the seal length is fixed by <i>what the message can do</i>. A reading only adds to a running total that the next reading corrects, so it gets a 4-byte seal. Alarms and ACKs get 8 bytes. ON/OFF commands can cut a home's power, so they keep the full 16-byte seal. Message sizes are: reading <b>16 B</b>, alarm <b>20 B</b>, ACK <b>24 B</b>, command <b>32 B</b> (the largest).</p>
+<p><b>Measured:</b> 16 B per reading, against 28 B with a 16-byte seal on everything (1.75×), 41 B for DTLS 1.2 with AES-CCM (2.56×, handshake not counted) and 214 B for JSON over HTTPS (13.38×, handshake not counted).</p>
+</div>
+<p class="note">Why a 4-byte seal is acceptable for readings: a forger has a 1 in 4.3 billion chance per guess, every wrong guess is logged, and 5 broken seals on one meter (or 20 across a ward in an hour) raise an alert. A lucky forgery could change one reading, but the next genuine reading carries the true running total and corrects the bill.</p>
+
+<h3>3.3 Replay protection: the sliding window</h3>
+<p>IPsec ESP (RFC 4303) defines the anti-replay window: the receiver keeps the highest sequence number seen plus a bitmap of recent ones, and refuses any number already marked [26]. SilentShield uses the same 64-slot window per meter.</p>
+<div class="box">
+<p><b>What we added:</b> each slot also stores a 4-byte fingerprint of the message. If a number arrives again with the <i>same</i> fingerprint, it is a harmless radio duplicate (common in rain). If it arrives with a <i>different</i> fingerprint and a valid seal, two devices hold the same key: a <b>clone</b>, and the meter is blocked. Cost: 258 bytes of memory per meter.</p>
+</div>
+
+<h3>3.4 Keys: derivation, rotation and replacement</h3>
+<p>HKDF (RFC 5869) derives many independent keys from one secret [27]. One-way key updates ("ratchets"), as in Signal's Double Ratchet, mean a key stolen today cannot decrypt yesterday's messages [28]. DLMS defines key-transfer procedures that use AES key wrap [13].</p>
+<div class="box">
+<p><b>What we used as is:</b> HKDF; a one-way daily key update (every 96 messages); AES-CCM from the vetted Python <span class="c">cryptography</span> library. No homemade cryptography.</p>
+<p><b>New in v5 (our design on known parts):</b> (1) <i>Ward keys</i>: master key → ward key → meter key. The master is not stored anywhere in the running system, and each gateway holds only its own ward's key. (2) <i>Two-phase over-the-air key change</i>: the gateway sends a sealed REKEY command with a new key and a start point; the meter switches and replies under the new key; the gateway only retires the old key after it receives a verified message under the new one. If the command is lost, the old key still works and the change is cancelled. After the change, the copied key gives <span class="c">RETIRED_KEY</span>. The command is 68 bytes.</p>
+</div>
+
+<h3>3.5 Flood resistance: where the rate limit sits</h3>
+<p>Rate limiting (a token bucket: each meter gets a fixed number of "tickets" per period) is a standard defence against floods. Its <i>position</i> in the pipeline matters. Our own red-team test R02 found that in version 4, the rate limit ran before the seal check. Fakes sent with a real meter's ID used up that meter's tickets, so its genuine readings were refused during the flood (0 of 8 accepted). No energy was lost, because running totals heal the bill.</p>
+<div class="box">
+<p><b>v5 change:</b> the seal is now checked <i>before</i> the rate limit. The gateway's order is: 1 format → 2 installed → 3 not blocked → 4 replay window (look only) → 5 seal → 6 rate limit → 7 total only rises. Fakes die at the seal and never spend a real meter's tickets. <b>Measured:</b> R02 went from 0/8 to 8/8 genuine readings accepted. In attack A8, 500 fakes failed at the seal and the victim's real reading was accepted. A ward-wide counter (<span class="c">WARD_SEAL_GUESSING</span>, 20 broken seals in 60 min) catches guesses spread across many meters. The seal check costs 5.6 µs.</p>
+</div>
+<p>We also added random send jitter (0–60 s within the 15-minute slot), a common engineering technique for avoiding synchronised bursts. It cut the busiest second at the gateway from 192 messages to 7. We claim nothing new here.</p>
+
+<h3>3.6 Electricity theft: non-technical loss detection</h3>
+<p>Theft detection ("non-technical loss", NTL) is a large research area. Surveys split it into machine learning on consumption data, network-based methods, and hardware methods [29][30]. One established network method is the <b>energy balance at the distribution transformer</b>: a meter at the transformer ("observer meter") measures what goes out, and if it is clearly more than the homes report plus normal wire loss, energy is missing [31][32].</p>
+<div class="box">
+<p><b>What existed:</b> transformer-level energy balance, which says <i>that</i> energy is missing on a transformer.</p>
+<p><b>What we built on it:</b> an hourly "physics witness" per transformer, joined with the crypto verdicts. It names <i>which</i> meter is lying by checking which meter's reported use dropped when the gap opened, and a trust score builds up over many hours, so one noisy hour never blames anyone. This catches what crypto cannot: a meter with a valid key that reports less than it uses (attack A7).</p>
+<p><b>Measured:</b> 0 false alarms in 13,440 meter-days (6,720 in normal conditions plus 6,720 with rain-like radio loss). In a 36-hour blackout replay (the Caracas test), 0 homes were wrongly blamed. A colluding thief was named in 8.7 hours on average.</p>
+</div>
+<p class="note">Honest limit: theft smaller than about 10–15% of a home's use stays inside measurement noise, so it is not named at the house level. The transformer is flagged for a field inspection instead (red-team R04).</p>
+
+<h3>3.7 Remote disconnect safety</h3>
+<p>After Anderson and Fuloria [3], several sources recommend limiting fleet-wide disconnects. Rate limits and randomised delays have been proposed, and one study shows that random delays can greatly reduce the size of a mass-disconnect attack [33]. Industry guidance recommends that a compromised head-end alone should not be able to issue a valid disconnect, and suggests dual control for critical commands [34].</p>
+<div class="box">
+<p><b>What we built (our main contribution):</b> the ward gateway enforces these rules itself and does <b>not</b> trust the control room:</p>
+<ul>
+<li><b>Burst limit:</b> at most 5% of a ward told OFF in any 10 minutes.</li>
+<li><b>Creeping limit:</b> at most 10% in any hour, which stops an attacker who stays just under the 10-minute limit (found by our own red-team test R03).</li>
+<li><b>Dark cap:</b> never more than 20% of a ward kept OFF by remote command at once.</li>
+<li><b>Two-person rule:</b> switching off a hospital, traffic signal or water pump needs a second officer's approval.</li>
+<li><b>National emergency:</b> the only way past the limits is an order signed by three officials (President, Prime Minister, Home Minister) with Ed25519 [35]. Every gateway checks all three signatures itself. Orders expire after 5 minutes and cannot be reused, and critical buildings stay ON.</li>
+</ul>
+<p><b>Measured:</b> a fully hacked control room sending 180 OFFs at once: 9 sent, 171 held. Creeping attack: v4 reached 98% of a ward dark with no alert; with the new rules, an alert fires at 20 minutes with 10% dark. A valid 3-of-3 emergency darkened 177 of 177 ordinary homes and kept all 3 critical buildings ON. Orders that were forged, replayed or carried only 2 signatures were all refused.</p>
+</div>
+<p class="note">Honest framing: rate limiting and dual control as <i>ideas</i> already exist. In the standards and papers we reviewed, we did not find this specific combination (burst limit, creeping limit, dark cap, two-person rule for critical loads, and a 3-of-3 signed emergency) enforced at the edge gateway and measured against replayed attacks. We do not claim that nobody has ever built it.</p>
+
+<h3>3.8 Multi-party authorisation and Zero Trust</h3>
+<p>The two-person rule comes from high-risk operations such as weapons handling and bank vaults. Threshold and multi-signature schemes apply it to cryptography. NIST SP 800-207 describes Zero Trust: no network location or component is trusted by default [36]. Our gateway applies one part of this idea, since it does not trust the control room for switch-offs. A full Zero Trust design (operator identity, device posture, per-request policy) is future work.</p>
+
+<h2>4. Comparison with existing approaches</h2>
+<table>
+<tr><th style="width:20%">Property</th><th>DLMS/COSEM Suite 0</th><th>DTLS / HTTPS</th><th>LoRaWAN 1.0.x</th><th>Typical head-end design</th><th>SilentShield v5</th></tr>
+<tr><td class="k">Bytes per reading</td><td>Tag 12 B + headers</td><td>41 B / 214 B (no handshake)</td><td>4 B MIC + frame header</td><td>Depends on the transport</td><td><b>16 B total</b></td></tr>
+<tr><td class="k">Seal size by risk</td><td>One tag size</td><td>One tag size</td><td>Fixed 4 B</td><td>n/a</td><td><b>4 / 8 / 16 B by message type</b></td></tr>
+<tr><td class="k">Replay protection</td><td>Invocation counter</td><td>Sequence window</td><td>Frame counter</td><td>n/a</td><td>64-slot window</td></tr>
+<tr><td class="k">Clone detection</td><td>Not specified</td><td>Not specified</td><td>Not specified</td><td>n/a</td><td><b>Fingerprint collision → block</b></td></tr>
+<tr><td class="k">Meter with valid key that lies</td><td>Not addressed</td><td>Not addressed</td><td>Not addressed</td><td>Separate analytics</td><td><b>Transformer witness + trust</b></td></tr>
+<tr><td class="k">Mass switch-off limits</td><td>Not in protocol</td><td>Not in protocol</td><td>Not in protocol</td><td>Usually trusts the operator</td><td><b>Enforced at gateway</b></td></tr>
+<tr><td class="k">Key change after theft</td><td>Key transfer (AES key wrap)</td><td>New handshake</td><td>Rejoin (OTAA)</td><td>Varies</td><td>Two-phase REKEY with fallback</td></tr>
+</table>
+<p class="note">"Not specified" means the protocol does not define it. Products built on these protocols may add such features. Head-end behaviour varies by vendor, and this column describes the common case named in our sources, not every product.</p>
+
+<h2>5. What we reused and what we built</h2>
+<table>
+<tr><th style="width:38%">Reused as is (existing technology)</th><th>Our own design and code</th></tr>
+<tr><td>AES-CCM authenticated encryption [17] via the Python <span class="c">cryptography</span> library</td><td>The 16-byte packet format and <span class="new">risk-sized seals</span> (4/8/16 B by message type)</td></tr>
+<tr><td>HKDF key derivation [27]; one-way key update idea [28]</td><td><span class="new">Ward key hierarchy</span> with no stored master; <span class="new">two-phase over-the-air key change</span> with fallback and <span class="c">RETIRED_KEY</span></td></tr>
+<tr><td>IPsec-style anti-replay window [26]</td><td><span class="new">Clone detection</span> from counter collisions with different fingerprints</td></tr>
+<tr><td>Token-bucket rate limiting</td><td><span class="new">Seal-before-rate-limit ordering</span> and the ward-wide seal-guessing alert</td></tr>
+<tr><td>Transformer energy balance [31][32]</td><td>The <span class="new">physics witness</span>: hourly attribution to one meter, trust score, joined with crypto verdicts</td></tr>
+<tr><td>Ed25519 signatures [35]; the two-person rule</td><td><span class="new">Gateway breaker</span> (5%/10 min, 10%/hour, 20% cap), two-person rule for critical buildings, <span class="new">3-of-3 emergency</span> checked at every gateway</td></tr>
+<tr><td>Running totals (odometer-style readings, as on any meter)</td><td>Gap healing: lost or refused readings never change the bill</td></tr>
+<tr><td>FastAPI, SQLite, React, Three.js</td><td>The live control room, 3D city, case files, the attack lab (A1–A10) and six red-team scripts (R01–R06) run against our own system</td></tr>
+</table>
+
+<h2>6. Limits and future work</h2>
+<ul>
+<li><b>Simulation:</b> meters and radio are simulated. The next step is real meters on LoRa or NB-IoT radio.</li>
+<li><b>Small theft:</b> theft below the noise floor (about 10–15%) is not named at the house level; the transformer is flagged for inspection (R04).</li>
+<li><b>Full physical copy:</b> if an attacker copies a meter's key <i>and</i> silences the original, there is no collision to detect. The witness flags the gap, and an inspector visit is needed.</li>
+<li><b>Demo API:</b> the demo control-room API has no operator login (R05). A production system needs operator authentication and Zero Trust policy [36].</li>
+<li><b>Key storage:</b> the master key should live in a hardware security module, and the emergency keys on smart cards.</li>
+<li><b>Small chips:</b> Ascon [25] for meter chips without AES hardware.</li>
+</ul>
+
+<h2>7. Conclusion</h2>
+<p>Each building block in SilentShield already exists in a standard or a paper, and we cite where each comes from. Our contribution is how we combined them at the ward gateway: seals sized to the harm a message can do, a replay window that also spots clones, physics that catches a meter lying with a valid key, a gateway that keeps a hacked control room from blacking out a city, and in version 5, seal-first checking and an over-the-air key change. Each of these is measured against attacks we ran ourselves, and the limits are stated in Section 6.</p>
+
+<h2>8. Where our numbers come from</h2>
+<table>
+<tr><th style="width:42%">Number</th><th>Source file in the repository (branch v5)</th></tr>
+<tr><td>16/20/24/32 B sizes; 28/41/214 B comparisons; 30,801 msg/s; 5.6 µs seal; 0 false alarms in 13,440 meter-days; 8.7 h collusion</td><td><span class="c">bench/out/summary.json</span> (written by the benchmark run)</td></tr>
+<tr><td>R01–R06 red-team results; R02 0/8 → 8/8</td><td><span class="c">docs/redteam/REPORT.md</span>, <span class="c">docs/redteam/results/*.json</span></td></tr>
+<tr><td>Attacks A1–A10 (A8: 500 fakes fail at the seal)</td><td><span class="c">silentshield/attacks/lab.py</span>, Demo page in the app</td></tr>
+<tr><td>Breaker limits; 180 OFFs → 9 sent, 171 held; creeping attack</td><td><span class="c">silentshield/gateway/breaker.py</span>, <span class="c">attacks/smart.py</span></td></tr>
+<tr><td>3-of-3 emergency (177/177 dark, 3 critical ON)</td><td><span class="c">silentshield/commands/emergency.py</span>, <span class="c">tests/test_emergency.py</span></td></tr>
+<tr><td>Key change, ward keys, jitter (192 → 7)</td><td><span class="c">tests/test_v5.py</span>, What's new page in the app</td></tr>
+<tr><td>Test suite</td><td>234 automated tests pass (<span class="c">pytest</span>)</td></tr>
+</table>
+
+<h2>References</h2>
+<ol class="refs">
+<li>Ministry of Power, Govt. of India, "Revamped Distribution Sector Scheme: Overview." <a href="https://powermin.gov.in/en/content/overview-5">powermin.gov.in/en/content/overview-5</a></li>
+<li>Lok Sabha unstarred question replies on smart metering under RDSS (2025), and News On AIR, "Power Minister reports 4.93 crore smart meters installed nationwide," 11 Dec 2025. <a href="https://eparlib.sansad.in/bitstream/123456789/2998526/1/AU1951_OyS83W.pdf">eparlib.sansad.in (AU1951)</a>; <a href="https://www.newsonair.gov.in/power-minister-manohar-lal-reports-4-93-crore-smart-meters-installed-nationwide">newsonair.gov.in</a></li>
+<li>R. Anderson and S. Fuloria, "Who Controls the off Switch?," Proc. 1st IEEE SmartGridComm, Gaithersburg, MD, Oct 2010. <a href="https://www.cl.cam.ac.uk/~rja14/Papers/meters-offswitch.pdf">cl.cam.ac.uk/~rja14/Papers/meters-offswitch.pdf</a></li>
+<li>R. M. Lee, M. J. Assante and T. Conway, "Analysis of the Cyber Attack on the Ukrainian Power Grid," E-ISAC and SANS ICS, 18 Mar 2016. <a href="https://nsarchive.gwu.edu/sites/default/files/documents/3891751/SANS-and-Electricity-Information-Sharing-and.pdf">nsarchive.gwu.edu (archived copy)</a></li>
+<li>CISA, "Cyber-Attack Against Ukrainian Critical Infrastructure," Alert IR-ALERT-H-16-056-01, Feb 2016. <a href="https://www.cisa.gov/news-events/ics-alerts/ir-alert-h-16-056-01">cisa.gov</a></li>
+<li>Dragos, "CRASHOVERRIDE: Analysis of the Threat to Electric Grid Operations," Jun 2017. <a href="https://nsarchive.gwu.edu/sites/default/files/documents/3869008/Dragos-CRASHOVERRIDE-Analyzing-the-Threat-to.pdf">nsarchive.gwu.edu (archived copy)</a></li>
+<li>CCDCOE Cyber Law Toolkit, "Industroyer – Crash Override (2016)." <a href="https://cyberlaw.ccdcoe.org/wiki/Industroyer_-_Crash_Override_(2016)">cyberlaw.ccdcoe.org</a></li>
+<li>Axios, "Maduro raid had telltale signs of a cyber-enabled blackout," 8 Jan 2026. <a href="https://www.axios.com/2026/01/08/venezuela-maduro-raid-blackout-cyber-operation">axios.com</a></li>
+<li>CyberScoop, "Venezuela blackout: cyberattack vs kinetic damage," Jan 2026. <a href="https://cyberscoop.com/venezuela-blackout-cyberattack-vs-kinetic-damage-operation-absolute-resolve/">cyberscoop.com</a></li>
+<li>Truesec, "Possible US cyberattack on Venezuela," Jan 2026. <a href="https://www.truesec.com/hub/blog/possible-us-cyberattack-on-venezuela">truesec.com</a></li>
+<li>Y. Liu, P. Ning and M. K. Reiter, "False data injection attacks against state estimation in electric power grids," Proc. ACM CCS 2009, pp. 21–32. doi:10.1145/1653662.1653666</li>
+<li>IEC 62056-5-3, "Electricity metering data exchange – The DLMS/COSEM suite – Part 5-3: DLMS/COSEM application layer." <a href="https://webstore.iec.ch/p-preview/info_iec62056-5-3%7Bed2.0%7Db.pdf">webstore.iec.ch (preview)</a></li>
+<li>Gurux, "DLMS secure connections (Security Suite 0, invocation counter)." <a href="https://www.gurux.fi/Gurux.DLMS.Secure">gurux.fi/Gurux.DLMS.Secure</a>; see also the SciTePress 2023 study on DLMS security suites, <a href="https://www.scitepress.org/Papers/2023/118253/118253.pdf">scitepress.org</a></li>
+<li>Gurux community forum, worked AES-GCM/GMAC example showing a 12-byte tag. <a href="https://www.gurux.fi/node/5950">gurux.fi/node/5950</a> (implementation example, not normative text)</li>
+<li>Bureau of Indian Standards, IS 15959 (Part 1):2011, "Data Exchange for Electricity Meter Reading, Tariff and Load Control – Companion Specification," and Parts 2 (2016) and 3 (2017). <a href="https://law.resource.org/pub/in/bis/S05/is.15959.2011.pdf">law.resource.org (Part 1)</a></li>
+<li>Bureau of Indian Standards, IS 16444 (Part 1):2015 and (Part 2):2017, "AC Static Direct Connected / Transformer Operated Smart Meters." <a href="https://services.bis.gov.in/php/BIS_2.0/bisconnect/knowyourstandards/Indian_standards/isdetails_mnd/22161">services.bis.gov.in</a></li>
+<li>D. Whiting, R. Housley and N. Ferguson, "Counter with CBC-MAC (CCM)," RFC 3610, Sep 2003. <a href="https://www.rfc-editor.org/rfc/rfc3610">rfc-editor.org/rfc/rfc3610</a></li>
+<li>IEEE 802.15.4, security levels with MIC-32/64/128; summary in NXP/Freescale application note AN4973. <a href="https://investors.freescale.com/docs/en/application-note/AN4973.pdf">AN4973</a></li>
+<li>R. Struik, "Formal specification of the CCM* mode of operation," IEEE 802.15 doc. 15-04-0537. <a href="https://mentor.ieee.org/802.15/dcn/04/15-04-0537-02-004b-formal-specification-ccm-star-mode-operation.pdf">mentor.ieee.org</a></li>
+<li>LoRa Alliance, "LoRaWAN Security FAQ" (based on LoRaWAN L2 1.0.3). <a href="https://lora-alliance.org/wp-content/uploads/2020/11/la_faq_security_0220_v1.2_0.pdf">lora-alliance.org</a></li>
+<li>LoRa Alliance, "LoRaWAN Security Whitepaper," 2017. <a href="https://lora-alliance.org/sites/default/files/2019-05/lorawan_security_whitepaper.pdf">lora-alliance.org</a></li>
+<li>E. Rescorla and N. Modadugu, "Datagram Transport Layer Security Version 1.2," RFC 6347, Jan 2012. <a href="https://www.rfc-editor.org/rfc/rfc6347">rfc-editor.org/rfc/rfc6347</a></li>
+<li>E. Rescorla, H. Tschofenig and N. Modadugu, "The Datagram Transport Layer Security (DTLS) Protocol Version 1.3," RFC 9147, Apr 2022. <a href="https://www.rfc-editor.org/rfc/rfc9147">rfc-editor.org/rfc/rfc9147</a></li>
+<li>G. Selander, J. Mattsson, F. Palombini and L. Seitz, "Object Security for Constrained RESTful Environments (OSCORE)," RFC 8613, Jul 2019. <a href="https://www.rfc-editor.org/rfc/rfc8613">rfc-editor.org/rfc/rfc8613</a></li>
+<li>NIST, SP 800-232, "Ascon-Based Lightweight Cryptography Standards for Constrained Devices," Aug 2025. <a href="https://csrc.nist.gov/news/2025/nist-publishes-sp-800-232">csrc.nist.gov</a></li>
+<li>S. Kent, "IP Encapsulating Security Payload (ESP)," RFC 4303, Dec 2005 (anti-replay window, Sec. 3.4.3). <a href="https://www.rfc-editor.org/rfc/rfc4303">rfc-editor.org/rfc/rfc4303</a></li>
+<li>H. Krawczyk and P. Eronen, "HMAC-based Extract-and-Expand Key Derivation Function (HKDF)," RFC 5869, May 2010. <a href="https://www.rfc-editor.org/rfc/rfc5869">rfc-editor.org/rfc/rfc5869</a></li>
+<li>T. Perrin and M. Marlinspike, "The Double Ratchet Algorithm," Signal, 2016. <a href="https://signal.org/docs/specifications/doubleratchet/">signal.org/docs/specifications/doubleratchet</a></li>
+<li>P. Glauner et al., "The Challenge of Non-Technical Loss Detection Using Artificial Intelligence: A Survey," Int. J. Computational Intelligence Systems, 2017. <a href="https://arxiv.org/abs/1606.00626">arXiv:1606.00626</a></li>
+<li>J. L. Viegas et al., "Solutions for detection of non-technical losses in the electricity grid: A review," Renewable and Sustainable Energy Reviews, 2017 (reviews 103 studies). <a href="https://core.ac.uk/download/147568496.pdf">core.ac.uk</a></li>
+<li>US Patent 9,013,173, "Process for detecting energy theft" (transformer meter vs. sum of customer meters). <a href="https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/9013173">uspto.gov</a></li>
+<li>"A Novel Combined Data-Driven Approach for Electricity Theft Detection" (observer meters with smart meters), 2024. <a href="https://arxiv.org/abs/2411.06649">arXiv:2411.06649</a></li>
+<li>CISPA Helmholtz Center, "Delay Makes a Difference: Smart Grid Resilience Under Remote Meter Disconnect Attack." <a href="https://cispa.de/en/research/publications/67432-delay-makes-a-difference-smart-grid-resilience-under-remote-meter-disconnect-attack">cispa.de</a></li>
+<li>Smart meter security guide (head-end compromise, rate-limited fleet disconnect, dual control). <a href="https://nhimg.org/smart-meter-security-guide">nhimg.org</a> (industry guidance, indicative)</li>
+<li>S. Josefsson and I. Liusvaara, "Edwards-Curve Digital Signature Algorithm (EdDSA)," RFC 8032, Jan 2017. <a href="https://www.rfc-editor.org/rfc/rfc8032">rfc-editor.org/rfc/rfc8032</a></li>
+<li>S. Rose, O. Borchert, S. Mitchell and S. Connelly, "Zero Trust Architecture," NIST SP 800-207, Aug 2020. <a href="https://doi.org/10.6028/NIST.SP.800-207">doi.org/10.6028/NIST.SP.800-207</a></li>
+</ol>
+<p class="note">Web sources were checked on 13 December 2026. Where a source is a news report, a vendor document or a forum post, it is marked or worded as such in the text.</p>
+
+</body>
+</html>

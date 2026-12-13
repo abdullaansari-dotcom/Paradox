@@ -48,7 +48,7 @@ from silentshield.gateway.policy import (
 )
 from silentshield.gateway.readings import ReadingBook
 from silentshield.gateway.replay import ReplayWindow, Seen
-from silentshield.gateway.trust import LineWatch, Trust, TrustBook
+from silentshield.gateway.trust import START as TRUST_START, LineWatch, Trust, TrustBook
 from silentshield.gateway.witness import HourReport, Witness
 
 SLOT_MINUTES = 15
@@ -119,6 +119,7 @@ class Gateway:
         self.totals = TotalTracker()
         self.rules = AlertRules()
         self.quarantined: dict[int, str] = {}                # device_id -> why
+        self.blocked_last: dict[int, bytes] = {}             # newest message refused while blocked (for resync)
         houses = sum(1 for r in roles.values() if r == "house")
         self.breaker = CircuitBreaker(area_size=max(houses, 1))
         # Phase 6: the transformer witness (only if we know which house hangs off which transformer)
@@ -200,6 +201,7 @@ class Gateway:
                 self.log.event(now, dev, header.counter, header.msg_class.name, False,
                                Verdict.DISCONNECTED.value, "blocked and switched off: ignored")
                 return Decision(Verdict.DISCONNECTED, dev, header.counter, header.msg_class)
+            self.blocked_last[dev] = packet
             return self._reject(now, header, Verdict.QUARANTINED, self.quarantined[dev])
         # 4. seen before? (look only)
         window = self.windows[dev]
@@ -329,6 +331,24 @@ class Gateway:
         alert = alert or ward_alert
         return Decision(verdict, dev, header.counter if header else None,
                         header.msg_class if header else None, alert=alert)
+
+    def unblock(self, device_id: int) -> str | None:
+        """Lift a block. If the meter was blocked long enough that its key moved more than the
+        normal look-ahead, catch the key up, proven by the meter's own newest sealed message."""
+        why = self.quarantined.pop(device_id, None)
+        if why is not None:
+            # the operator's decision (inspector found nothing) clears the trust verdict too,
+            # otherwise the screen keeps showing "blocked" while readings are already accepted
+            self.trust.scores[device_id] = TRUST_START
+            self.trust.status[device_id] = Trust.TRUSTED
+        packet = self.blocked_last.pop(device_id, None)
+        if packet is not None:
+            header = peek_header(packet)
+            if not isinstance(header, Reason):
+                epoch = epoch_of(header.counter)
+                self.store.resync(device_id, epoch,
+                                  lambda key: open_message(packet, lambda h: key).ok)
+        return why
 
     def quarantine(self, device_id: int, why: str, now: float) -> None:
         if device_id not in self.quarantined:

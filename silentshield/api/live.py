@@ -296,7 +296,7 @@ class LiveCity:
         if house is None:
             raise KeyError(f"house {house_id} does not exist")
         gw = self.gateway.gateway_for(house_id)
-        why = gw.quarantined.pop(house_id, None)
+        why = gw.unblock(house_id)
         if why is not None:
             self.gateway.log.event(self.sim.now, house_id, None, "OPERATOR", True, "UNBLOCKED", f"was {why}")
         return {"house": house_id, "label": house.label, "blocked": False, "was": why, **self.caught_view()}

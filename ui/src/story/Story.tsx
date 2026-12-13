@@ -453,7 +453,8 @@ function PacketBytes() {
 }
 
 // ---------------------------------------------------------------- scene 3 · the ward gateway's 7 checks
-const CHECKS = ["Format", "Known meter", "Not blocked", "Rate limit", "Not a replay", "Seal (crypto)", "Makes sense"];
+const CHECKS = ["Format", "Known meter", "Not blocked", "Not a replay", "Seal (crypto)", "Rate limit", "Makes sense"];
+const SEAL = 4;                                              // v5: the seal is check 5, before the rate limit
 
 function Rings() {
   const scroll = useScroll();
@@ -467,11 +468,11 @@ function Rings() {
     const span = 7 * 1.1;
     good.current.position.x = -span / 2 - 0.8 + (span + 1.6) * ((t + k * 0.3) % 1);
     const tb = (clock.elapsedTime * 0.45 + 0.5) % 1;
-    const stopX = (5 - 3) * 1.1;                          // ring index 5 = check 6 (the seal): the fake dies here
+    const stopX = (SEAL - 3) * 1.1;                       // ring index 4 = check 5 (the seal): the fake dies here
     bad.current.position.x = Math.min(-span / 2 - 0.8 + (span + 1.6) * tb, stopX);
     bad.current.scale.setScalar(bad.current.position.x >= stopX - 0.01 ? 0.32 + Math.sin(clock.elapsedTime * 20) * 0.08 : 0.24);
     mats.current.forEach((m, i) => {
-      const hit = i === 5 && bad.current.position.x >= stopX - 0.01;
+      const hit = i === SEAL && bad.current.position.x >= stopX - 0.01;
       m.color.copy(hit ? glow("#ff4d5e", 2.4) : glow("#5ce1ff", 0.9 + 0.12 * i));
     });
   });
@@ -665,7 +666,7 @@ function HttpsBars({ b }: { b: BenchLite | null }) {
   );
 }
 
-const CHECK_COST = ["count the bytes", "look up a table", "look up a list", "a counter", "64-box window", "the only crypto", "a subtraction"];
+const CHECK_COST = ["count the bytes", "look up a table", "look up a list", "64-box window", "the only crypto", "a counter", "a subtraction"];
 
 function Overlay() {
   const setMode = useStore((s) => s.setMode);
@@ -720,10 +721,10 @@ function Overlay() {
         <h2 className="display h2">Seven checks.<br />Cheapest first.</h2>
         <ol className="schecks mono">
           {CHECKS.map((c, i) => (
-            <li key={c} className={i === 5 ? "crypto" : ""}><b>{i + 1}</b><span>{c}</span><em>{CHECK_COST[i]}{i === 5 && b ? ` · ${b.summary.gateway_speed.seal_check_microseconds} µs` : ""}</em></li>
+            <li key={c} className={i === SEAL ? "crypto" : ""}><b>{i + 1}</b><span>{c}</span><em>{CHECK_COST[i]}{i === SEAL && b ? ` · ${b.summary.gateway_speed.seal_check_microseconds} µs` : ""}</em></li>
           ))}
         </ol>
-        <p className="mono lede">Junk dies before any crypto is spent. A fake dies at the seal, a replay at the token.<br />Every decision is written down with its reason.</p>
+        <p className="mono lede">Junk dies before any crypto is spent. A fake dies at the seal, before it can use up a real meter's rate-limit tickets. A replay dies at the token.<br />Every decision is written down with its reason.</p>
       </section>
       <section className="spage">
         <div className="kicker mono">////// 06 · The weak spot, closed</div>
