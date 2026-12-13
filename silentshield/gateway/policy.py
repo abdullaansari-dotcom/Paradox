@@ -29,11 +29,11 @@ SLOT_MINUTES = 15
 class RateLimiter:
     """Token bucket: each meter holds up to `capacity` tickets, refilled slowly.
 
-    Every message claiming to be from a meter spends one ticket, checked BEFORE
-    the expensive seal check. No ticket -> RATE_LIMIT.
-    Honest limit: a flood that spoofs a real meter's ID also drains that meter's
-    tickets, so its real readings are dropped during the flood. Running totals
-    mean nothing is lost once the flood stops.
+    v5: only a message whose seal PROVED it came from this meter spends a ticket
+    (checked right AFTER the seal). No ticket -> RATE_LIMIT, which now means the
+    meter itself (or a copy with its key) is sending too fast.
+    v4 spent the ticket before the seal, so a flood of fakes using a real meter's
+    ID silenced that meter (red team R02). Fakes can't spend tickets any more.
     """
     capacity: float = 8
     refill_per_minute: float = 1 / 5          # one ticket every 5 minutes
@@ -97,7 +97,7 @@ PATTERN_RULES = {
     # reason seen at the gateway : (how many, within how many minutes, alert name)
     "TAG_FAIL": (5, 60, "SEAL_GUESSING"),
     "TOO_OLD": (3, 60, "REPLAY_ATTACK"),
-    "RATE_LIMIT": (10, 60, "FLOOD"),
+    "RATE_LIMIT": (10, 60, "FLOOD"),           # v5: a PROVEN meter (or its clone) sending too fast
 }
 ALERT_COOLDOWN_MIN = 60          # don't repeat the same alert for the same meter within an hour
 

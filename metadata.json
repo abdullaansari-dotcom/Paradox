@@ -1,0 +1,8 @@
+{
+  "name": "SilentShield",
+  "description": "Lightweight security simulation for a city's smart electricity meters — AES-CCM locking, ward gateways, physics-based theft witness, and interactive 3D control room.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

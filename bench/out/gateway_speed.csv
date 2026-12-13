@@ -1,2 +1,0 @@
-messages_in_day,meters,seconds_for_whole_day,messages_per_second,microseconds_per_message,seal_check_microseconds,area_meters,area_needs_messages_per_second,headroom_x,replay_window_bytes_per_meter,area_replay_memory_mb
-18018,192,0.585,30801,32.5,5.6,5000,5.6,5544,258,1.29

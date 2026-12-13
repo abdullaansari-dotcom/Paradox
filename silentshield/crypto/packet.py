@@ -60,6 +60,7 @@ class Reason(str, Enum):
     UNKNOWN_DEVICE = "UNKNOWN_DEVICE"  # no such device installed
     EPOCH_TOO_FAR = "EPOCH_TOO_FAR"    # counter claims a key epoch absurdly far ahead
     TAG_FAIL = "TAG_FAIL"              # seal broken: tampered, noise, or wrong key
+    RETIRED_KEY = "RETIRED_KEY"        # v5: sealed with a key we changed and threw away
 
 
 class AlarmCode(IntEnum):
@@ -172,11 +173,13 @@ def decode_total(payload: bytes) -> int:
 class Action(IntEnum):
     OFF = 0
     ON = 1
+    REKEY = 2        # v5: "here is your new key" (never moves the relay)
 
 
 CONFIRM_FLAG = 0x01          # this command is the SECOND key for a critical-building OFF
 
 COMMAND_BODY = struct.Struct(">BBHI")     # action, flags, approver id, valid-until minute = 8 bytes
+REKEY_BODY = struct.Struct(">I32s")       # v5: new key's first epoch + the new 32-byte key = 36 bytes
 
 
 @dataclass(frozen=True)
@@ -185,14 +188,24 @@ class Command:
     expires_at: int          # simulation minute after which the meter must refuse it
     approver: int            # which operator approved it (two-person rule for hospitals etc.)
     confirm: bool = False
+    new_key: bytes | None = None     # REKEY only: travels LOCKED inside the sealed command
+    start_epoch: int = 0             # REKEY only: first epoch that uses the new key
 
 
 def encode_command(cmd: Command) -> bytes:
-    return COMMAND_BODY.pack(cmd.action, CONFIRM_FLAG if cmd.confirm else 0, cmd.approver, cmd.expires_at)
+    body = COMMAND_BODY.pack(cmd.action, CONFIRM_FLAG if cmd.confirm else 0, cmd.approver, cmd.expires_at)
+    if cmd.action is Action.REKEY:
+        if cmd.new_key is None or len(cmd.new_key) != 32:
+            raise ValueError("a REKEY command needs a 32-byte new key")
+        body += REKEY_BODY.pack(cmd.start_epoch, cmd.new_key)
+    return body
 
 
 def decode_command(payload: bytes) -> Command:
-    action, flags, approver, expires_at = COMMAND_BODY.unpack(payload)
+    action, flags, approver, expires_at = COMMAND_BODY.unpack_from(payload)
+    if Action(action) is Action.REKEY:
+        start_epoch, new_key = REKEY_BODY.unpack_from(payload, COMMAND_BODY.size)
+        return Command(Action.REKEY, expires_at, approver, False, new_key, start_epoch)
     return Command(Action(action), expires_at, approver, bool(flags & CONFIRM_FLAG))
 
 
@@ -204,6 +217,7 @@ class CmdResult(IntEnum):
     TOO_MANY_SWITCHES = 3    # more than the hourly limit
     NEEDS_SECOND_KEY = 4     # critical building: waiting for a second operator
     BAD_CONFIRM = 5          # second key missing, same operator, or too late
+    REKEY_TOO_LATE = 6       # v5: meter already passed the new key's start: send a fresh change
 
 
 ACK_BODY = struct.Struct(">IBB2x")        # command token, result, relay is on (1/0) = 8 bytes

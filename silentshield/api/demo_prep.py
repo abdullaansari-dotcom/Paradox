@@ -154,7 +154,8 @@ def case_files(rec: dict) -> dict:
         "patient": {"hours": slow["hours"], "without": slow["before"]["dark_share_final"],
                     "with": slow["after"]["dark_share_final"], "cap": slow["cap_share"]},
         "flood": {"fired": flood.visual["total"], "reached_seal": flood.reasons.get("TAG_FAIL", 0),
-                  "flood_alert": any("FLOOD" in a for a in flood.alerts)},
+                  "flood_alert": any("SEAL_GUESSING" in a for a in flood.alerts),
+                  "victim_ok": flood.stopped},
         "emergency": rec["emergency"],
         "total_homes": len(ordinary),
     }

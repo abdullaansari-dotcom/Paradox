@@ -10,25 +10,27 @@ import type { EventRow, Meter } from "../types";
 
 // ---------------------------------------------------------------- top bar
 export function TopBar() {
-  const { connected, day, clock, mode, setMode, setProof, setDemo, setFinal, setEmergency, paused } = useStore();
+  const { connected, day, clock, mode, setMode, setProof, setDemo, setFinal, setEmergency, setWhatsNew, setV3, v3Open, paused } = useStore();
   return (
     <header className="topbar">
       <div className="brand">
         <ShieldMark />
         <div>
-          <div className="display brand-name">SilentShield</div>
+          <div className="display brand-name">SilentShield<span className="v5-badge">v5</span></div>
           <div className="label">Team PARADOX, for PS4: Protecting the City's Data</div>
         </div>
       </div>
       <nav className="modes">
         {(["story", "control"] as const).map((m) => (
-          <button key={m} className={`mode ${mode === m ? "active" : ""}`} onClick={() => setMode(m)}>
+          <button key={m} className={`mode ${mode === m && !v3Open ? "active" : ""}`} onClick={() => { setV3(false); setMode(m); }}>
             {m === "story" ? "01 Story" : "02 Control room"}
           </button>
         ))}
         <button className="mode" onClick={() => setDemo(true)}>03 Demo</button>
         <button className="mode" onClick={() => setProof(true)}>04 Proof</button>
         <button className="mode" onClick={() => setFinal(true)}>05 Final</button>
+        <button className="mode v5" onClick={() => setWhatsNew(true)} title="The four upgrades in v5, with live numbers">✦ What's new</button>
+        <button className={`mode ${v3Open ? "active" : ""}`} onClick={() => setV3(true)} title="Low-Power IoT Secure Telemetry V3: 3D Visualizations & Implementation Tests">06 V3 Lab</button>
         <button className="mode emergency" onClick={() => setEmergency(true)} title="National emergency: needs the President's, Prime Minister's and Home Minister's keys">🚨 Emergency</button>
       </nav>
       <div className="clock">
@@ -465,6 +467,19 @@ function HouseActions({ m }: { m: Meter }) {
   };
   const stealing = (m.truth.hides ?? 0) > 0;
   const blocked = m.status === "QUARANTINED";
+  const cloned = m.quarantine_reason === "CLONE_DETECTED";
+  const changeKey = async () => {
+    const r = await post(`/keys/change/${m.id}`).catch(() => null);       // refusal already shown
+    if (!r) return;
+    window.dispatchEvent(new Event("ss:caught"));
+    if (!r.issued) return notify(`${m.label}: ${r.why}`, "warn");
+    notify(
+      r.confirmed
+        ? `${m.label}: new key confirmed by the meter (${r.old_key} → ${r.new_key}). Old key retired${r.unblocked ? ", block lifted" : ""}.`
+        : `${m.label}: key change not confirmed (${r.status}). The meter keeps its old key.`,
+      r.confirmed ? "ok" : "warn"
+    );
+  };
   const block = async (on: boolean) => {
     const r = await post(`/caught/${on ? "block" : "unblock"}/${m.id}`).catch(() => null);   // refusal already shown
     if (!r) return;
@@ -476,7 +491,9 @@ function HouseActions({ m }: { m: Meter }) {
     <div className="actions">
       <div className="label">Operator</div>
       <div className="row">
-        {m.critical ? (
+        {cloned && !m.truth.cover_open ? (
+          <button className="btn primary" onClick={changeKey}>🔑 Change key (the clone's copy stops working)</button>
+        ) : m.critical ? (
           <span className="mono small dim">Critical building: one operator can't block it.</span>
         ) : blocked ? (
           <button className="btn" onClick={() => block(false)}>✓ Unblock (inspector found nothing)</button>
@@ -492,6 +509,10 @@ function HouseActions({ m }: { m: Meter }) {
         )}
       </div>
       {result && <div className="mono small dim">Last command: <span className={result === "DONE" ? "ok" : "warn"}>{result}</span></div>}
+      {!cloned && !m.truth.cover_open && (
+        <div className="row"><button className="btn" onClick={changeKey} title="Send this meter a new key in a sealed command">🔑 Change key</button></div>
+      )}
+      {(m.key_changes ?? 0) > 0 && <div className="mono small key-note">Key changed {m.key_changes}× over the air. Older keys are retired.</div>}
       <div className="mono small dim">Done? Press ✕ Close (top right) or Esc.</div>
       <div className="label sim" style={{ marginTop: 10 }}>Simulation: play the attacker</div>
       <div className="row">

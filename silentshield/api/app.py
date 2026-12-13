@@ -280,7 +280,7 @@ def create_app(autostart: bool = True, weather: str = "perfect", prepared: bool 
     @app.get("/health")
     async def health() -> dict:
         """Return a tiny status message so we can check the server is alive."""
-        return {"status": "ok", "project": "SilentShield"}
+        return {"status": "ok", "project": "SilentShield", "version": "v5"}
 
     @app.get("/state")
     async def state() -> dict:
@@ -389,6 +389,24 @@ def create_app(autostart: bool = True, weather: str = "perfect", prepared: bool 
     async def demo_clone_live() -> dict:
         """Simulation: a clone of meter W1-T4-H02 sends its next message number first (live city)."""
         return await _knob("clone_live", lambda: city().clone_live())
+
+    # ------------------------------------------------------------ v5: change a stolen key
+    @app.post("/keys/change/{house_id}")
+    async def keys_change(house_id: int) -> dict:
+        """v5: send one meter a new key in a sealed command; the old key is retired once confirmed."""
+        async with hub.lock:
+            try:
+                result = city().change_key(house_id)
+            except KeyError as e:
+                raise HTTPException(404, str(e.args[0])) from e
+            except PermissionError as e:
+                raise HTTPException(409, str(e)) from e
+        return await hub.control("change_key", result)
+
+    @app.post("/demo/clone-retry")
+    async def demo_clone_retry() -> dict:
+        """v5 simulation: the thief tries again with the key copied before the change."""
+        return await _knob("clone_retry", lambda: city().clone_retry())
 
     @app.get("/final")
     async def final() -> dict:

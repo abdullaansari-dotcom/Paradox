@@ -26,7 +26,7 @@ const PAGES = 8;
 const SCENE_AT = [0, 0, 1, 1, 1, 2, 3, 4];
 const pg = (page: number) => page / (PAGES - 1);       // page number → scroll offset (0..1)
 
-const SCENE_NAMES = ["The meter", "Tamper switch", "Why not HTTPS", "The packet", "Secret key", "7 checks", "Physics", "Live city"];
+const SCENE_NAMES = ["The meter", "Tamper switch", "Why not HTTPS", "16 bytes", "Secret key", "7 checks", "Physics", "Live city"];
 
 // The scene dots keep their own state: if Story re-rendered, <Canvas> would re-render too, and
 // R3F re-configuring the root unhooks drei's scroll listener (the page would stop moving).
@@ -453,7 +453,8 @@ function PacketBytes() {
 }
 
 // ---------------------------------------------------------------- scene 3 · the ward gateway's 7 checks
-const CHECKS = ["Format", "Known meter", "Not blocked", "Rate limit", "Not a replay", "Seal (crypto)", "Makes sense"];
+const CHECKS = ["Format", "Known meter", "Not blocked", "Not a replay", "Seal (crypto)", "Rate limit", "Makes sense"];
+const SEAL = 4;                                              // v5: the seal is check 5, before the rate limit
 
 function Rings() {
   const scroll = useScroll();
@@ -467,11 +468,11 @@ function Rings() {
     const span = 7 * 1.1;
     good.current.position.x = -span / 2 - 0.8 + (span + 1.6) * ((t + k * 0.3) % 1);
     const tb = (clock.elapsedTime * 0.45 + 0.5) % 1;
-    const stopX = (5 - 3) * 1.1;                          // ring index 5 = check 6 (the seal): the fake dies here
+    const stopX = (SEAL - 3) * 1.1;                       // ring index 4 = check 5 (the seal): the fake dies here
     bad.current.position.x = Math.min(-span / 2 - 0.8 + (span + 1.6) * tb, stopX);
     bad.current.scale.setScalar(bad.current.position.x >= stopX - 0.01 ? 0.32 + Math.sin(clock.elapsedTime * 20) * 0.08 : 0.24);
     mats.current.forEach((m, i) => {
-      const hit = i === 5 && bad.current.position.x >= stopX - 0.01;
+      const hit = i === SEAL && bad.current.position.x >= stopX - 0.01;
       m.color.copy(hit ? glow("#ff4d5e", 2.4) : glow("#5ce1ff", 0.9 + 0.12 * i));
     });
   });
@@ -602,8 +603,7 @@ function Anno({ position, ...rest }: { position: [number, number, number]; title
 // ---------------------------------------------------------------- scroll text
 interface Design { header_bytes: number; nonce_bytes: number; tag_bytes: Record<string, number>; key_bytes: number; epoch_messages: number; save_every: number; replay_window: number }
 interface Sizes { design: string; bytes_per_reading: number; gb_per_day_1crore: number }
-interface MsgSize { message: string; payload_bytes: number; seal_bytes: number; total_bytes: number }
-interface BenchLite { summary: { bytes_vs_other_designs: Sizes[]; bytes_per_message?: MsgSize[]; gateway_speed: { seal_check_microseconds: number; microseconds_per_message: number } } }
+interface BenchLite { summary: { bytes_vs_other_designs: Sizes[]; gateway_speed: { seal_check_microseconds: number; microseconds_per_message: number } } }
 
 /** Numbers on the story pages come from the code (/final) and the measurements (/bench), never typed in. */
 function useNumbers() {
@@ -666,14 +666,13 @@ function HttpsBars({ b }: { b: BenchLite | null }) {
   );
 }
 
-const CHECK_COST = ["count the bytes", "look up a table", "look up a list", "8 tickets per meter, +1 every 5 min", "64 tick boxes per meter", "the only crypto", "a subtraction"];
+const CHECK_COST = ["count the bytes", "look up a table", "look up a list", "64-box window", "the only crypto", "a counter", "a subtraction"];
 
 function Overlay() {
   const setMode = useStore((s) => s.setMode);
   const { d, b } = useNumbers();
   const sizes = b?.summary.bytes_vs_other_designs;
   const ours = sizes?.[0], https = sizes?.find((x) => x.design.toLowerCase().includes("https"));
-  const size = (m: string, dflt: number) => b?.summary.bytes_per_message?.find((x) => x.message === m)?.total_bytes ?? dflt;
   return (
     <div className="story-pages">
       <section className="spage">
@@ -698,12 +697,12 @@ function Overlay() {
       </section>
       <section className="spage wide">
         <div className="kicker mono">////// 03 · The packet</div>
-        <h2 className="display h2">A reading: {ours?.bytes_per_reading ?? 16} bytes.<br />Locked and sealed.</h2>
+        <h2 className="display h2">{ours?.bytes_per_reading ?? 16} bytes.<br />Locked and sealed.</h2>
         <ByteMap d={d} />
         <div className="sgrid">
           <Card t="AES-CCM">A standard cipher (also inside TLS, DTLS and Zigbee). One pass locks the total <b>and</b> seals the whole message.</Card>
           <Card t={`Nonce · ${d?.nonce_bytes ?? 13} B · 0 B sent`}>A never-repeated number AES-CCM needs. Both sides build it from meter id + token + class, so it is never sent.</Card>
-          <Card t="Seal sized by risk" tone="warm">Not a full 16 B seal on every message. Reading: {d?.tag_bytes.READING ?? 4} B seal, {size("READING", 16)} B message ({(d?.tag_bytes.READING ?? 4) * 8} bits: 1 guess in 4.3 billion, and guessing raises an alert). Alarm: {d?.tag_bytes.ALARM ?? 8} B seal, {size("ALARM", 20)} B. Acknowledgement: {d?.tag_bytes.ACK ?? 8} B seal, {size("ACK", 24)} B. ON/OFF command: full {d?.tag_bytes.COMMAND ?? 16} B seal, {size("COMMAND", 32)} B, the largest message.</Card>
+          <Card t="Seal sized by risk" tone="warm">Reading {d?.tag_bytes.READING ?? 4} B ({(d?.tag_bytes.READING ?? 4) * 8} bits: 1 guess in 4.3 billion, and guessing raises an alert). Alarm {d?.tag_bytes.ALARM ?? 8} B. ON/OFF command {d?.tag_bytes.COMMAND ?? 16} B, full size.</Card>
           <Card t={`Key · ${d?.key_bytes ?? 32} B · 0 B sent`}>The key never travels. It lives only inside the meter and the gateway.</Card>
         </div>
       </section>
@@ -711,9 +710,9 @@ function Overlay() {
         <div className="kicker mono">////// 04 · The secret key</div>
         <h2 className="display h2">One key per meter.<br />A new one every day.</h2>
         <div className="sgrid">
-          <Card t="Its own key">Each meter's key is made from a master key + its meter id (HKDF). Steal one meter's key: you have one meter, not the city.</Card>
+          <Card t="Its own key">Master key → one key per ward → one key per meter (HKDF). Each ward gateway holds only its ward's key, never the master. Steal one meter's key: you have one meter. Steal a gateway: one ward, not the city.</Card>
           <Card t={`New every ${d?.epoch_messages ?? 96} messages (1 day)`}>Meter and gateway both turn the key forward by themselves, and the old one is deleted. 0 extra messages. A key stolen today can't unlock yesterday.</Card>
-          <Card t="A token number on every message">It only goes up and is used once. A replay or a copy is spotted at the gateway (it remembers the last {d?.replay_window ?? 64}).</Card>
+          <Card t="A token number on every message">It only goes up and is used once. A replay or a copy is spotted at the gateway (it remembers the last {d?.replay_window ?? 64}). A copied key can be replaced over the air, in a sealed command.</Card>
           <Card t="Power cut?" tone="warm">The token lives in RAM, which a power cut wipes. Flash keeps a copy every {d?.save_every ?? 50} messages (≈2 writes a day, so flash doesn't wear out). After the cut: saved + {d?.save_every ?? 50}, saved at once. A number is <b>never reused</b>: that would break AES-CCM.</Card>
         </div>
       </section>
@@ -722,10 +721,10 @@ function Overlay() {
         <h2 className="display h2">Seven checks.<br />Cheapest first.</h2>
         <ol className="schecks mono">
           {CHECKS.map((c, i) => (
-            <li key={c} className={i === 5 ? "crypto" : ""}><b>{i + 1}</b><span>{c}</span><em>{CHECK_COST[i]}{i === 5 && b ? ` · ${b.summary.gateway_speed.seal_check_microseconds} µs` : ""}</em></li>
+            <li key={c} className={i === SEAL ? "crypto" : ""}><b>{i + 1}</b><span>{c}</span><em>{CHECK_COST[i]}{i === SEAL && b ? ` · ${b.summary.gateway_speed.seal_check_microseconds} µs` : ""}</em></li>
           ))}
         </ol>
-        <p className="mono lede">Junk dies before any crypto is spent. A fake dies at the seal, a replay at the token.<br />Every decision is written down with its reason.</p>
+        <p className="mono lede">Junk dies before any crypto is spent. A fake dies at the seal, before it can use up a real meter's rate-limit tickets. A replay dies at the token.<br />Every decision is written down with its reason.</p>
       </section>
       <section className="spage">
         <div className="kicker mono">////// 06 · The weak spot, closed</div>

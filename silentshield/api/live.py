@@ -20,13 +20,15 @@ Commands, step by step:
 
 from __future__ import annotations
 
+import hashlib
 from collections import Counter
 from dataclasses import dataclass, field
 
 from silentshield.attacks.lab import Card
 from silentshield.commands.emergency import OFFICIAL_NAMES, OFFICIALS, VALID_MIN, EmergencyVerifier, Officials, Order
 from silentshield.commands.issuer import CommandIssuer
-from silentshield.crypto.packet import Action, MsgClass, encode_total, seal_message
+from silentshield.crypto.keys import epoch_of, ratchet
+from silentshield.crypto.packet import Action, CmdResult, MsgClass, encode_total, seal_message
 from silentshield.gateway.breaker import Gate
 from silentshield.gateway.witness import HourReport
 from silentshield.grid.model import WARD_NAMES
@@ -70,6 +72,8 @@ class LiveCity:
     emergency_done: tuple[Order, dict] | None = None   # last accepted order + signatures (for the replay try)
     emergency_dark: set[int] = field(default_factory=set)      # homes switched off by the order
     restoring: list[int] = field(default_factory=list)         # homes waiting to be switched back ON
+    clone_kits: dict[int, tuple[bytes, int]] = field(default_factory=dict)  # v5: the thief's copied key
+    last_key_change: dict | None = None                        # v5: result of the last "Change key"
     _orders: int = 0
 
     def __post_init__(self) -> None:
@@ -203,10 +207,73 @@ class LiveCity:
             raise KeyError(f"house {hid} does not exist")
         token = meter.counter + 1                                   # the number the real meter uses next
         fake_total = int(meter.total_wh) + 1                        # "almost nothing used since last time"
-        fake = seal_message(meter._key_for(token), MsgClass.READING, hid, token, encode_total(fake_total))
+        stolen = meter._key_for(token)
+        self.clone_kits[hid] = (stolen, meter.current_epoch)       # v5: the thief keeps this copy
+        fake = seal_message(stolen, MsgClass.READING, hid, token, encode_total(fake_total))
         verdict = self.gateway.receive(fake, self.sim.now).verdict.value
         return {"house": hid, "label": self.sim.city.houses[hid].label, "token": token,
                 "fake_total_wh": fake_total, "verdict": verdict}
+
+    # ------------------------------------------------------------ v5: change a stolen key
+    def change_key(self, house_id: int) -> dict:
+        """v5: send one meter a brand-new key inside a sealed command.
+
+        The gateway keeps the old key until the first message sealed with the NEW key
+        arrives (here: the meter's ACK), then retires the old key. A block for
+        CLONE_DETECTED is lifted at that moment, because the clone only has the old key."""
+        house = self.sim.city.houses.get(house_id)
+        meter = self.sim.fleet.meters.get(house_id)
+        if house is None or meter is None:
+            raise KeyError(f"house {house_id} does not exist")
+        if meter.tampered:
+            raise PermissionError("this meter's cover was opened and its keys wiped: an inspector must "
+                                  "fit a new meter on site")
+        now = self.sim.now
+        old_fp = _fingerprint(meter.flash.key)
+        was_blocked = self.gateway.quarantined.get(house_id)
+        start, new_key = self.gateway.begin_rekey(house_id, now)
+        packet = self.issuer.issue_rekey(house_id, new_key, start, now)
+        if packet is None:
+            self.sim.store.cancel_rekey(house_id)
+            return {"house": house_id, "issued": False,
+                    "why": "Stop-and-Wait: this meter still has a command waiting for its ACK"}
+        delivered = self._downlink(house_id, packet)
+        state = self.sim.store.rekey_state(house_id)
+        confirmed = delivered and state.get("pending_from_epoch") is None and \
+            self.issuer.results.get(house_id) is CmdResult.DONE
+        result = self.issuer.results.get(house_id)
+        self.last_key_change = {
+            "house": house_id, "label": house.label, "name": house.name, "issued": True,
+            "reached_meter": delivered, "confirmed": bool(confirmed),
+            "status": result.name if hasattr(result, "name") else str(result),
+            "start_epoch": start, "first_message": start * 96,
+            "old_key": old_fp, "new_key": _fingerprint(new_key) if confirmed else None,
+            "changes": state.get("changes", 0),
+            "was_blocked": was_blocked,
+            "unblocked": was_blocked == "CLONE_DETECTED" and house_id not in self.gateway.quarantined,
+            "command_bytes": len(packet),
+        }
+        return self.last_key_change
+
+    def clone_retry(self, house_id: int | None = None) -> dict:
+        """v5 simulation: the thief tries again with the key copied before the change."""
+        hid = house_id or self.CLONE_HOUSE
+        kit = self.clone_kits.get(hid)
+        meter = self.sim.fleet.meters.get(hid)
+        if kit is None or meter is None:
+            raise KeyError(f"no copied key for house {hid}: run the clone first")
+        key, epoch = kit
+        token = meter.counter + 1                                   # the clone copies the next number
+        target = epoch_of(token)
+        for _ in range(max(0, target - epoch)):                     # the thief ratchets their copy forward too
+            key = ratchet(key)
+        fake = seal_message(key, MsgClass.READING, hid, token, encode_total(int(meter.total_wh) + 1))
+        verdict = self.gateway.receive(fake, self.sim.now).verdict.value
+        old = seal_message(kit[0], MsgClass.READING, hid, kit[1] * 96 + 95, encode_total(1))
+        old_verdict = self.gateway.receive(old, self.sim.now).verdict.value
+        return {"house": hid, "label": self.sim.city.houses[hid].label, "token": token,
+                "verdict": verdict, "old_epoch_verdict": old_verdict,
+                "key_changes": self.sim.store.rekey_state(hid).get("changes", 0)}
 
     def block(self, house_id: int) -> dict:
         """Operator blocks (quarantines) one meter by hand: from now on its readings are refused.
@@ -229,7 +296,7 @@ class LiveCity:
         if house is None:
             raise KeyError(f"house {house_id} does not exist")
         gw = self.gateway.gateway_for(house_id)
-        why = gw.quarantined.pop(house_id, None)
+        why = gw.unblock(house_id)
         if why is not None:
             self.gateway.log.event(self.sim.now, house_id, None, "OPERATOR", True, "UNBLOCKED", f"was {why}")
         return {"house": house_id, "label": house.label, "blocked": False, "was": why, **self.caught_view()}
@@ -490,6 +557,7 @@ class LiveCity:
                 "relay_on": hid not in gw.switched_off,           # what the gateway KNOWS (from ACKs)
                 "total_wh": latest[1] if latest else None,        # last verified running total
                 "truth": {"relay_on": m.relay_on, "hides": m.under_report, "cover_open": m.tampered},
+                "key_changes": self.sim.store.rekey_state(hid).get("changes", 0),
             })
         for tid, t in city.transformers.items():
             m = fleet.meters[tid]
@@ -672,11 +740,33 @@ class LiveCity:
             "reason_counts": self._reason_counts(),
             "gateway_memory_bytes": self.gateway.memory_bytes(),
             "cases": self.cases(), "scoreboard": self.scoreboard(),
+            "version": "v5",
+            "keys": self.keys_view(),
+            "send_spread": dict(self.sim.send_spread, delay_max_s=self.sim.jitter_s),
+            "last_key_change": self.last_key_change,
         }
+
+    def keys_view(self) -> dict:
+        """v5: who holds which key. Fingerprints only (never the keys themselves)."""
+        keys = self.sim.store
+        return {"master_on_gateways": False,
+                "wards": [{"ward": w, "name": WARD_NAMES.get(w, f"Ward {w}"),
+                           "ward_key": _fingerprint(keys.ward_store(w)._master),
+                           "meters": len(self.gateway.wards[w].roles)}
+                          for w in keys.wards],
+                "changed": [{"house": h, "changes": n} for h in self.sim.city.houses
+                            if (n := keys.rekey_state(h).get("changes", 0))]}
 
 
 def card_message(card: Card) -> dict:
     return {"type": "attack", "card": card.to_dict()}
+
+
+def _fingerprint(key: bytes | None) -> str | None:
+    """A short public label for a key (first 4 bytes of its SHA-256), safe to show on screen."""
+    if key is None:
+        return None
+    return hashlib.sha256(key).hexdigest()[:8]
 
 
 def _house_status(gw, hid: int) -> str:
@@ -687,5 +777,5 @@ def _house_status(gw, hid: int) -> str:
 
 
 def _differs(a: dict, b: dict) -> bool:
-    keys = ("trust", "status", "relay_on", "truth")
+    keys = ("trust", "status", "relay_on", "truth", "key_changes")
     return any(a.get(k) != b.get(k) for k in keys)

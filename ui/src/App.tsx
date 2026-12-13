@@ -7,6 +7,8 @@ import { Proof } from "./panels/Proof";
 import { DemoPage } from "./panels/Demo";
 import { FinalSlide } from "./panels/Final";
 import { EmergencyPage } from "./panels/Emergency";
+import { WhatsNew } from "./panels/WhatsNew";
+import { V3Lab } from "./panels/v3/V3Lab";
 import { CaseFile, SkipSummary } from "./panels/Cases";
 import { GodBanner, MapKey, Skipping } from "./panels/Overlays";
 
@@ -24,6 +26,8 @@ export function App() {
       if (s.card) s.closeCard();
       else if (s.caseOpen !== null) useStore.setState({ caseOpen: null });
       else if (s.skipped) useStore.setState({ skipped: null });
+      else if (s.v3Open) s.setV3(false);
+      else if (s.whatsNewOpen) s.setWhatsNew(false);
       else if (s.finalOpen) s.setFinal(false);
       else if (s.emergencyOpen) s.setEmergency(false);
       else if (s.demoOpen) window.dispatchEvent(new Event("ss:demo-back"));
@@ -64,6 +68,8 @@ export function App() {
       <Proof />
       <FinalSlide />
       <EmergencyPage />
+      <WhatsNew />
+      <V3Lab />
     </div>
   );
 }

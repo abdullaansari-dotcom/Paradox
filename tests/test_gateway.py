@@ -158,11 +158,19 @@ def test_unknown_and_malformed(gw, store):
     assert gw.receive(b"\x01\x00", 0).verdict is Verdict.MALFORMED
 
 
-def test_flood_hits_rate_limit(gw, meter):
+def test_fakes_never_spend_a_real_meters_tickets(gw, meter):
+    """v5: broken-seal fakes die at the seal and do NOT use up the meter's tickets."""
     p = send(meter)
     verdicts = [gw.receive(flip(p, -1 - (i % 4)), now=0).verdict for i in range(50)]
-    assert Verdict.RATE_LIMIT in verdicts
-    assert verdicts.count(Verdict.RATE_LIMIT) >= 40
+    assert Verdict.RATE_LIMIT not in verdicts
+    assert all(v is Verdict.TAG_FAIL for v in verdicts)
+    assert gw.receive(send(meter), now=0).accepted          # the real meter still gets through
+
+
+def test_a_proven_meter_sending_too_fast_hits_the_rate_limit(gw, meter):
+    verdicts = [gw.receive(send(meter), now=0).verdict for _ in range(20)]
+    assert verdicts.count(Verdict.ACCEPTED) == 8             # 8 tickets
+    assert verdicts.count(Verdict.RATE_LIMIT) == 12
 
 
 def test_cover_open_alarm_quarantines_meter(gw, meter):

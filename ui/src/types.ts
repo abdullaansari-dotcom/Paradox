@@ -18,6 +18,7 @@ export interface Meter {
   relay_on: boolean;
   total_wh: number | null;
   truth: { relay_on?: boolean; hides?: number; cover_open: boolean; hook_kw?: number };
+  key_changes?: number;                 // v5: how many times this meter's key was changed over the air
 }
 
 export interface HourReport {

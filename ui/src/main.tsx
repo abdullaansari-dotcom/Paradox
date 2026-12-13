@@ -1,9 +1,12 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import "./styles.css";
 import "./app.css";
 import { App } from "./App";
 import { connectLive } from "./store";
 
-connectLive();
-createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+const container = document.getElementById("root")! as HTMLElement & { __ssRoot?: Root };
+if (!container.__ssRoot) {
+  connectLive();
+  container.__ssRoot = createRoot(container);
+}
+container.__ssRoot.render(<App />);

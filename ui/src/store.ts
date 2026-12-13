@@ -49,6 +49,8 @@ interface Store {
   demoOpen: boolean;                        // the 3-scenario Demo page
   finalOpen: boolean;                       // the closing slide
   emergencyOpen: boolean;                   // national emergency (3 officials' keys)
+  whatsNewOpen: boolean;                    // v5: "What's new in v5" panel
+  v3Open: boolean;                          // V3 Low-Power IoT Secure Telemetry Lab
   skipped: Skipped | null;          // "While you skipped" summary after a day jump
   skipping: number;                 // days being skipped right now (0 = none)
   caseOpen: number | null;          // transformer id of the case file on screen
@@ -61,6 +63,8 @@ interface Store {
   setDemo: (v: boolean) => void;
   setFinal: (v: boolean) => void;
   setEmergency: (v: boolean) => void;
+  setWhatsNew: (v: boolean) => void;
+  setV3: (v: boolean) => void;
   notify: (text: string, tone?: Tone) => void;
   runAttack: (code: string) => Promise<void>;
   post: (path: string, body?: unknown) => Promise<any>;
@@ -78,7 +82,7 @@ export const useStore = create<Store>((set, get) => ({
   link: null, breaker: null, commands: null, gateways: [],
   alerts: [], events: [], totals: {}, lastVerdicts: {}, speed: 2, paused: false,
   pulses: [], focus: null, selected: null, godView: false,
-  card: null, cardLoading: null, toast: null, proofOpen: false, demoOpen: false, finalOpen: false, emergencyOpen: false,
+  card: null, cardLoading: null, toast: null, proofOpen: false, demoOpen: false, finalOpen: false, emergencyOpen: false, whatsNewOpen: false, v3Open: false,
   cases: [], scoreboard: null, secondKeyWait: [], holdSeconds: 90,
   skipped: null, skipping: 0, caseOpen: null,
 
@@ -90,6 +94,8 @@ export const useStore = create<Store>((set, get) => ({
   setDemo: (demoOpen) => set({ demoOpen }),
   setFinal: (finalOpen) => set({ finalOpen }),
   setEmergency: (emergencyOpen) => set({ emergencyOpen }),
+  setWhatsNew: (whatsNewOpen) => set({ whatsNewOpen }),
+  setV3: (v3Open) => set({ v3Open }),
   notify: (text, tone = "info") => set({ toast: { text, tone, at: performance.now() } }),
 
   post: async (path, body) => {
@@ -235,10 +241,12 @@ const ALERTS: Record<string, AlertWords> = {
   MASS_DISCONNECT_BLOCKED: { icon: "⛨", text: "Mass switch-off blocked by the circuit breaker", action: "Supervisor must review" },
   CREEPING_BLACKOUT: { icon: "⛨", text: "Someone is switching homes off a few at a time, just under the limit", action: "Every further OFF is held. Check the control room now" },
   BLACKOUT_CAP_REACHED: { icon: "⛨", text: "20% of the ward is already switched off by command", action: "Every further OFF is held. Check the control room now" },
-  CLONE_DETECTED: { icon: "⧉", text: "Two devices are using one meter's key", action: "Replace the meter" },
-  SEAL_GUESSING: { icon: "✱", text: "Someone is guessing seals", action: "Check for a fake device nearby" },
+  CLONE_DETECTED: { icon: "⧉", text: "Two devices are using one meter's key", action: "Change its key: open the house, press 🔑 Change key" },
+  SEAL_GUESSING: { icon: "✱", text: "Someone is guessing one meter's seal", action: "No action: fakes die at the seal and can't silence the real meter" },
+  WARD_SEAL_GUESSING: { icon: "✱", text: "Many broken seals across this ward", action: "Someone is guessing seals over many meters: look for a fake device nearby" },
+  RETIRED_KEY: { icon: "🔑", text: "A changed (old) key was used", action: "The thief's copied key is dead: no action, keep the meter's new key" },
   REPLAY_ATTACK: { icon: "↺", text: "Old messages are being played back", action: "No action: all were refused" },
-  FLOOD: { icon: "≋", text: "Flood of messages", action: "No action: extra messages were refused" },
+  FLOOD: { icon: "≋", text: "A real meter (or its copy) is sending too fast", action: "Extra messages refused. Inspect the meter" },
   TOTAL_WENT_DOWN: { icon: "↓", text: "Meter total went down (impossible)", action: "Send an inspector" },
   IMPOSSIBLE_JUMP: { icon: "↑", text: "Impossible jump in usage", action: "Send an inspector" },
   GATEWAY_DOWN: { icon: "◌", text: "A ward gateway stopped answering", action: "Restore the gateway" },
@@ -248,6 +256,7 @@ const QUARANTINE_WHY: Record<string, string> = {
   TRUST_LOW: "its readings kept failing the energy balance",
   TRACKED_LOW: "it reported far below its usual for days",
   COVER_OPEN: "its cover was opened (key wiped)",
+  CLONE_DETECTED: "two devices use its key (change its key to lift this)",
 };
 
 export function alertWords(a: AlertRow): AlertWords {
