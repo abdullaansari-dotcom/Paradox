@@ -9,7 +9,8 @@ import { CaseFilm, type CaseFiles } from "./CaseFilm";
 interface Row { share_named: number; share_named_3d?: number; share_named_5d?: number; share_flagged: number; innocents_hit: number }
 interface Summary {
   bytes_vs_other_designs: { design: string; bytes_per_reading: number; gb_per_day_1crore: number; vs_ours: number }[];
-  gateway_speed: { messages_per_second: number; microseconds_per_message: number; headroom_x: number; replay_window_bytes_per_meter: number };
+  gateway_speed: { messages_per_second: number; microseconds_per_message: number; headroom_x: number; replay_window_bytes_per_meter: number; area_meters: number; area_needs_messages_per_second: number };
+  bytes_per_message?: { message: string; seal_bytes: number; total_bytes: number }[];
   collusion: (Row & { thieves: number })[];
   small_collusion?: (Row & { thieves: number })[];
   theft_size: (Row & { theft_fraction: number })[];
@@ -182,9 +183,11 @@ function Measurements() {
                       <span className="mono bval">{d.bytes_per_reading} B · {d.gb_per_day_1crore} GB/day</span>
                     </div>
                   ))}
+                  <div className="mono small dim">A reading is the message every meter sends 96 times a day. The rarer messages are bigger because their seal is
+                    bigger: {(s.bytes_per_message ?? []).filter((m) => m.message !== "READING").sort((x, y) => x.total_bytes - y.total_bytes).map((m) => `${({ ALARM: "alarm", ACK: "acknowledgement", COMMAND: "ON/OFF command" } as Record<string, string>)[m.message] ?? m.message.toLowerCase()} ${m.total_bytes} B (${m.seal_bytes} B seal)`).join(", ")}.</div>
                 </div>
-                <Big n={s.gateway_speed.messages_per_second.toLocaleString("en-IN")} unit="messages / s" sub={`one laptop core · ${s.gateway_speed.microseconds_per_message} µs each · varies with how busy the CPU is`} />
-                <Big n={`${s.gateway_speed.headroom_x.toLocaleString("en-IN")}×`} unit="headroom" sub={`for a 5,000-meter area · ${s.gateway_speed.replay_window_bytes_per_meter} B memory per meter`} />
+                <Big n={s.gateway_speed.messages_per_second.toLocaleString("en-IN")} unit="messages checked per second" sub={`All 7 checks, on one laptop core: ${s.gateway_speed.microseconds_per_message} µs per message. Varies with how busy the CPU is.`} />
+                <Big n={`${s.gateway_speed.headroom_x.toLocaleString("en-IN")}×`} unit="more capacity than needed" sub={`A ${s.gateway_speed.area_meters.toLocaleString("en-IN")}-meter area needs only ${s.gateway_speed.area_needs_messages_per_second} messages a second (96 readings a meter a day). Memory: ${s.gateway_speed.replay_window_bytes_per_meter} B per meter.`} />
               </div>
       )}
     </>

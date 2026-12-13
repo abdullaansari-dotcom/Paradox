@@ -84,6 +84,7 @@ function Deck({ f, b, close }: { f: Final; b: Bench; close: () => void }) {
   const https = s.bytes_vs_other_designs.find((x) => x.design.toLowerCase().includes("https"));
   const dtls = s.bytes_vs_other_designs.find((x) => x.design.toLowerCase().includes("dtls"));
   const reading = s.bytes_per_message.find((m) => m.message === "READING");
+  const sizeOf = (m: string, dflt: number) => s.bytes_per_message?.find((x) => x.message === m)?.total_bytes ?? dflt;
   const meterDays = s.false_alarms.reduce((a, x) => a + x.meter_days, 0);
   const falseAlerts = s.false_alarms.reduce((a, x) => a + x.false_alerts, 0);
   const innocents = [...s.collusion, ...s.theft_size].reduce((a, r) => a + r.innocents_hit, 0)
@@ -111,7 +112,7 @@ function Deck({ f, b, close }: { f: Final; b: Bench; close: () => void }) {
       body: (
         <div className="fin-grid">
           <Req icon="🔋" t="Battery" big={`${https ? Math.round(https.bytes_per_reading / ours.bytes_per_reading) : "–"}× fewer`} unit="bytes on the radio per reading"
-               why={`The radio is what drains a meter. It sends ${ours.bytes_per_reading} B instead of ${https?.bytes_per_reading ?? "–"} B, with no handshake and no reply to wait for. The daily key change costs 0 messages.`} />
+               why={`The radio is what drains a meter. A reading is ${ours.bytes_per_reading} B instead of ${https?.bytes_per_reading ?? "–"} B, with no handshake and no reply to wait for. The daily key change costs 0 messages.`} />
           <Req icon="📶" t="Data" big={`${ours.gb_per_day_1crore} GB`} unit="a day for 1 crore meters"
                why={`HTTPS/JSON would need ${https?.gb_per_day_1crore ?? "–"} GB; DTLS ${dtls?.gb_per_day_1crore ?? "–"} GB. The nonce (${d.nonce_bytes} B) and the key (${d.key_bytes} B) are never sent.`} />
           <Req icon="💾" t="Memory" big={`≈${writesPerDay.toFixed(0)} writes`} unit="to flash a day"
@@ -137,12 +138,16 @@ function Deck({ f, b, close }: { f: Final; b: Bench; close: () => void }) {
               can't afford that conversation 96 times a day.
             </QA>
             <QA q="So you made your own encryption?">
-              No. We use <b>AES-CCM</b>, the same standard cipher that TLS, DTLS and Zigbee radios use. Only the <b>packet</b> is ours:
-              {` ${d.header_bytes} B header + 4 B total + ${reading?.seal_bytes ?? d.tag_bytes.READING} B seal = ${reading?.total_bytes ?? ours.bytes_per_reading} B.`} Same proven lock, much smaller envelope.
+              No. We use <b>AES-CCM</b>, the same standard cipher that TLS, DTLS and Zigbee radios use. Only the <b>packet</b> is ours. A reading is
+              {` ${d.header_bytes} B header + 4 B total + ${reading?.seal_bytes ?? d.tag_bytes.READING} B seal = ${reading?.total_bytes ?? ours.bytes_per_reading} B`}; the largest message, an ON/OFF
+              command, is {sizeOf("COMMAND", 32)} B. Same proven lock, much smaller envelope.
             </QA>
             <QA q="Isn't a 4-byte seal weak?">
-              A reading's seal is {d.tag_bytes.READING * 8} bits: 1 guess in about 4.3 billion. Guessing is rate-limited and 5 wrong seals raise an
-              alert. A command (ON/OFF) can do real harm, so it gets the full {d.tag_bytes.COMMAND} B seal. The seal size follows the risk.
+              Instead of a full 16 B seal on every message, the seal is sized by risk: {d.tag_bytes.READING} B for readings, {d.tag_bytes.ALARM} B for alarms
+              and acknowledgements, the full {d.tag_bytes.COMMAND} B for ON/OFF commands. So messages run from {sizeOf("READING", 16)} B (a reading) to
+              {` ${sizeOf("COMMAND", 32)}`} B (a command). A reading's seal is {d.tag_bytes.READING * 8} bits: 1 guess in about 4.3 billion. Guessing is
+              rate-limited (8 tries, then 1 every 5 minutes) and 5 wrong seals in an hour raise an alert. A faked reading can't change the bill
+              anyway: the next real reading carries the true running total.
             </QA>
           </div>
         </>
@@ -167,7 +172,9 @@ function Deck({ f, b, close }: { f: Final; b: Bench; close: () => void }) {
             counter, and the old one is deleted. 0 extra messages, 0 extra bytes. A key stolen today can't read yesterday.
           </QA>
           <QA q="Who remembers the old numbers, then?">
-            The gateway, not the meter: the last {d.replay_window} numbers per meter with a {d.fingerprint_bytes}-byte fingerprint each, about
+            The gateway, not the meter: the last {d.replay_window} message numbers per meter (one tick box each) with a {d.fingerprint_bytes}-byte
+            fingerprint each: the last {d.fingerprint_bytes} bytes of that message's seal. Same number + same fingerprint = the network delivered a copy
+            (ignored). Same number + different fingerprint + valid seal = a clone (blocked). About
             {` ${s.gateway_speed.replay_window_bytes_per_meter} B per meter (${s.gateway_speed.area_replay_memory_mb} MB for ${s.gateway_speed.area_meters.toLocaleString("en-IN")} meters)`}.
           </QA>
         </div>

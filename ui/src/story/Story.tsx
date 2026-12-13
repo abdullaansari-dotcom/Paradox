@@ -26,7 +26,7 @@ const PAGES = 8;
 const SCENE_AT = [0, 0, 1, 1, 1, 2, 3, 4];
 const pg = (page: number) => page / (PAGES - 1);       // page number → scroll offset (0..1)
 
-const SCENE_NAMES = ["The meter", "Tamper switch", "Why not HTTPS", "16 bytes", "Secret key", "7 checks", "Physics", "Live city"];
+const SCENE_NAMES = ["The meter", "Tamper switch", "Why not HTTPS", "The packet", "Secret key", "7 checks", "Physics", "Live city"];
 
 // The scene dots keep their own state: if Story re-rendered, <Canvas> would re-render too, and
 // R3F re-configuring the root unhooks drei's scroll listener (the page would stop moving).
@@ -602,7 +602,8 @@ function Anno({ position, ...rest }: { position: [number, number, number]; title
 // ---------------------------------------------------------------- scroll text
 interface Design { header_bytes: number; nonce_bytes: number; tag_bytes: Record<string, number>; key_bytes: number; epoch_messages: number; save_every: number; replay_window: number }
 interface Sizes { design: string; bytes_per_reading: number; gb_per_day_1crore: number }
-interface BenchLite { summary: { bytes_vs_other_designs: Sizes[]; gateway_speed: { seal_check_microseconds: number; microseconds_per_message: number } } }
+interface MsgSize { message: string; payload_bytes: number; seal_bytes: number; total_bytes: number }
+interface BenchLite { summary: { bytes_vs_other_designs: Sizes[]; bytes_per_message?: MsgSize[]; gateway_speed: { seal_check_microseconds: number; microseconds_per_message: number } } }
 
 /** Numbers on the story pages come from the code (/final) and the measurements (/bench), never typed in. */
 function useNumbers() {
@@ -665,13 +666,14 @@ function HttpsBars({ b }: { b: BenchLite | null }) {
   );
 }
 
-const CHECK_COST = ["count the bytes", "look up a table", "look up a list", "a counter", "64-box window", "the only crypto", "a subtraction"];
+const CHECK_COST = ["count the bytes", "look up a table", "look up a list", "8 tickets per meter, +1 every 5 min", "64 tick boxes per meter", "the only crypto", "a subtraction"];
 
 function Overlay() {
   const setMode = useStore((s) => s.setMode);
   const { d, b } = useNumbers();
   const sizes = b?.summary.bytes_vs_other_designs;
   const ours = sizes?.[0], https = sizes?.find((x) => x.design.toLowerCase().includes("https"));
+  const size = (m: string, dflt: number) => b?.summary.bytes_per_message?.find((x) => x.message === m)?.total_bytes ?? dflt;
   return (
     <div className="story-pages">
       <section className="spage">
@@ -696,12 +698,12 @@ function Overlay() {
       </section>
       <section className="spage wide">
         <div className="kicker mono">////// 03 · The packet</div>
-        <h2 className="display h2">{ours?.bytes_per_reading ?? 16} bytes.<br />Locked and sealed.</h2>
+        <h2 className="display h2">A reading: {ours?.bytes_per_reading ?? 16} bytes.<br />Locked and sealed.</h2>
         <ByteMap d={d} />
         <div className="sgrid">
           <Card t="AES-CCM">A standard cipher (also inside TLS, DTLS and Zigbee). One pass locks the total <b>and</b> seals the whole message.</Card>
           <Card t={`Nonce · ${d?.nonce_bytes ?? 13} B · 0 B sent`}>A never-repeated number AES-CCM needs. Both sides build it from meter id + token + class, so it is never sent.</Card>
-          <Card t="Seal sized by risk" tone="warm">Reading {d?.tag_bytes.READING ?? 4} B ({(d?.tag_bytes.READING ?? 4) * 8} bits: 1 guess in 4.3 billion, and guessing raises an alert). Alarm {d?.tag_bytes.ALARM ?? 8} B. ON/OFF command {d?.tag_bytes.COMMAND ?? 16} B, full size.</Card>
+          <Card t="Seal sized by risk" tone="warm">Not a full 16 B seal on every message. Reading: {d?.tag_bytes.READING ?? 4} B seal, {size("READING", 16)} B message ({(d?.tag_bytes.READING ?? 4) * 8} bits: 1 guess in 4.3 billion, and guessing raises an alert). Alarm: {d?.tag_bytes.ALARM ?? 8} B seal, {size("ALARM", 20)} B. Acknowledgement: {d?.tag_bytes.ACK ?? 8} B seal, {size("ACK", 24)} B. ON/OFF command: full {d?.tag_bytes.COMMAND ?? 16} B seal, {size("COMMAND", 32)} B, the largest message.</Card>
           <Card t={`Key · ${d?.key_bytes ?? 32} B · 0 B sent`}>The key never travels. It lives only inside the meter and the gateway.</Card>
         </div>
       </section>

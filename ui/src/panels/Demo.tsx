@@ -448,7 +448,7 @@ function CloneLive() {
           <Step n="1" tone="warn" t={`Clone sends #${sent.token}: “${sent.fake_total_wh.toLocaleString("en-IN")} Wh”`} s={`Valid seal, number not seen yet → gateway says ${sent.verdict} for now.`} />
           <Step n="2" tone={blocked ? "bad" : "warn"} t={blocked ? `Real meter sends #${sent.token} too, with different content` : "Waiting for the real meter's next reading…"}
                 s={blocked ? "Two valid messages, one number. Rain can delay a message but can't rewrite it: a copied key." : "Every 15 city minutes."} />
-          {blocked && <Step n="3" tone="bad" t="CLONE DETECTED → meter blocked + top-priority alert" s="Both the clone and the meter are refused until an inspector replaces the key." />}
+          {blocked && <Step n="3" tone="bad" t="CLONE DETECTED → meter blocked + top-priority alert" s="Both the clone and the real meter are refused until an inspector checks the meter. Giving it a new key is future work." />}
         </div>
       )}
       {blocked && <SwitchOff ids={[HOUSE]} title="The meter is blocked. Switch it off until the inspector arrives:" />}
@@ -483,7 +483,7 @@ function Blackout({ done }: { done: () => void }) {
       title: "Our 3 rules (every ward)",
       body: (
         <ol className="rules3">
-          <li><span className="mono">Rule 1</span><b>Max 3 homes OFF in any 10 minutes (5%)</b><span className="small dim">Stops the all-at-once attack.</span></li>
+          <li><span className="mono">Rule 1</span><b>Max 3 homes OFF per ward in any 10 minutes (5% of the ward)</b><span className="small dim">Stops the all-at-once attack.</span></li>
           <li><span className="mono">Rule 2</span><b>Max 6 in any hour (10%)</b><span className="small dim">Stops the patient hacker who slices the attack into legal pieces.</span></li>
           <li><span className="mono">Rule 3</span><b>Never more than 12 kept OFF (20%)</b><span className="small dim">A hard ceiling, however slowly he goes.</span></li>
           <li><span className="mono">+</span><b>Hospitals need a second officer</b><span className="small dim">One person alone can never switch a critical building off.</span></li>

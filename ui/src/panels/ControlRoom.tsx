@@ -92,7 +92,7 @@ function Counters() {
   const replays = (totals.DUPLICATE ?? 0) + (totals.TOO_OLD ?? 0);
   return (
     <section className="panel">
-      <div className="panel-head"><span className="label">At the gateways</span><span className="label packet">16 bytes a message</span></div>
+      <div className="panel-head"><span className="label">At the gateways</span><span className="label packet">A reading is 16 B; a command up to 32 B</span></div>
       <div className="panel-body counters">
         <Stat label="Verified" value={useCount(accepted)} tone="ok"
               sub={(last.OFF_REPORT ?? 0) > 0 ? `${last.OFF_REPORT} switched-off meters report "still off" (not counted)` : undefined}
