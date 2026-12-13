@@ -39,7 +39,7 @@ export function SimStrip() {
   return (
     <div className={`simstrip ${open ? "" : "closed"}`}>
       <button className="sim-tab" onClick={() => setOpen(!open)}>
-        <span className="dot sim" /> SIMULATION <span className="dim">· not part of the product</span> {open ? "▾" : "▴"}
+        <span className="dot sim" /> Simulation <span className="dim">(not part of the product)</span> {open ? "▾" : "▴"}
       </button>
       {open && (
         <div className="sim-body-wrap">

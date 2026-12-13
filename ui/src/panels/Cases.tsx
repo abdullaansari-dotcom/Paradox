@@ -128,7 +128,7 @@ export function CaseFile() {
                           onClick={(e) => e.stopPropagation()}>
             <header className="cf-head">
               <div>
-                <div className="label">Theft case · {c.ward_name}</div>
+                <div className="label">Theft case in {c.ward_name}</div>
                 <h2 className="display">Transformer {c.label}</h2>
                 <p className="cf-lede">
                   This transformer sent more energy than its homes reported. Every home on it is being
@@ -142,9 +142,9 @@ export function CaseFile() {
               <div><div className="display">{c.missing_kwh.toFixed(1)} kWh</div><div className="label">missing since flagged</div></div>
               <div><div className="display">{c.observed_days.toFixed(1)} days</div><div className="label">observed</div></div>
               <div><div className="display">{named.length}</div><div className="label">named</div></div>
-              <div><div className="display">{c.houses.length - named.length}</div><div className="label">not named · still watched</div></div>
+              <div><div className="display">{c.houses.length - named.length}</div><div className="label">not named, still watched</div></div>
             </div>
-            <div className="label" style={{ marginTop: 14 }}>Named homes · reported vs usual, day by day</div>
+            <div className="label" style={{ marginTop: 14 }}>Named homes: reported vs usual, day by day</div>
             {named.length === 0 && <div className="mono small dim">No home stands out yet. Evidence builds up every hour.</div>}
             {named.map((h) => (
               <div key={h.house} className="cf-house">

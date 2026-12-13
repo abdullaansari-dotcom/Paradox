@@ -46,7 +46,7 @@ export function DemoPage() {
           <motion.article className="panel proof dm" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}>
             <header className="proof-head">
               <div>
-                <div className="label">{view === "hub" ? "Demo · three edge cases" : `Scenario ${card?.n} of 3`}</div>
+                <div className="label">{view === "hub" ? "Demo: three edge cases" : `Scenario ${card?.n} of 3`}</div>
                 <h2 className="display pf-h">{view === "hub" ? "How we catch every one of them" : card?.title}</h2>
               </div>
               <button className="btn insp-close" onClick={() => (view === "hub" ? setDemo(false) : setView("hub"))}>
@@ -60,7 +60,7 @@ export function DemoPage() {
                     <div className="label bad">Scenario {c.n}</div>
                     <div className="display pf-card-t">{c.title}</div>
                     <div className="pf-card-q">{c.q}</div>
-                    <div className="pf-card-f mono small"><span>slides at your pace</span><b>Open →</b></div>
+                    <div className="pf-card-f mono small"><span>Slides, at your pace</span><b>Open</b></div>
                   </motion.button>
                 ))}
               </div>

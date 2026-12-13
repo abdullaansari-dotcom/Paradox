@@ -338,6 +338,14 @@ def create_app(autostart: bool = True, weather: str = "perfect", prepared: bool 
         async with hub.lock:
             return city().emergency_view()
 
+    @app.get("/casefiles")
+    async def casefiles() -> dict:
+        """Proof -> case files: Ukraine 2015 and Caracas 2026 replayed against our city (recorded at startup)."""
+        rec = hub.recorded or {}
+        if "cases" not in rec:
+            raise HTTPException(503, "case files are still being recorded")
+        return rec["cases"]
+
     @app.post("/emergency/order")
     async def emergency_order() -> dict:
         """The control room writes a new order: black out every ward, valid 5 minutes."""

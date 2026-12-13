@@ -709,8 +709,8 @@ function Labels({ layout }: { layout: Layout }) {
             <Html position={layout.gateway[w.id].clone().setY(10.6)} center portal={layer} zIndexRange={[4, 0]}
                   style={{ pointerEvents: "none" }}>
               <div className={`gw-label ${g && !g.up ? "down" : ""}`}>
-                <span className="label">Gateway · {w.name}</span>
-                <span className="mono">{g && !g.up ? "OFFLINE · ward blind" : "7 checks · every message"}</span>
+                <span className="label">{w.name} gateway</span>
+                <span className="mono">{g && !g.up ? "Offline: ward blind" : "7 checks on every message"}</span>
               </div>
             </Html>
           </group>

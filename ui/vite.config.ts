@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 // paths to it, so the browser talks to ONE address and no CORS is needed.
 const API = process.env.SS_API ?? "http://127.0.0.1:8000";
 const paths = ["/state", "/events", "/alerts", "/attack", "/attacks", "/command",
-  "/breaker", "/link", "/sim", "/bench", "/health", "/gateway", "/cases", "/demo", "/caught", "/final", "/emergency"];
+  "/breaker", "/link", "/sim", "/bench", "/health", "/gateway", "/cases", "/demo", "/caught", "/final", "/emergency", "/casefiles"];
 
 export default defineConfig({
   plugins: [react()],

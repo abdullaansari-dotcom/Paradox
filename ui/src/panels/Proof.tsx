@@ -2,7 +2,9 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useStore } from "../store";
+import { CaseFilm, type CaseFiles } from "./CaseFilm";
 
 interface Row { share_named: number; share_named_3d?: number; share_named_5d?: number; share_flagged: number; innocents_hit: number }
 interface Summary {
@@ -31,16 +33,50 @@ export function Proof() {
                           onClick={(e) => e.stopPropagation()}>
             <header className="proof-head">
               <div>
-                <div className="label">Measured, not claimed · every number comes from the running system</div>
+                <div className="label">Measured, not claimed: every number comes from the running system</div>
                 <h2 className="display">The proof</h2>
               </div>
               <button className="btn insp-close" onClick={() => setProof(false)}>✕ Close</button>
             </header>
+            <CaseFileShelf />
             <Measurements />
           </motion.article>
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/** Two real attacks, replayed against our city: each opens as a short film (CaseFilm). */
+function CaseFileShelf() {
+  const [data, setData] = useState<CaseFiles | null>(null);
+  const [open, setOpen] = useState<"ukraine" | "venezuela" | null>(null);
+  useEffect(() => {
+    fetch("/casefiles").then((r) => (r.ok ? r.json() : null)).then(setData).catch(() => {});
+  }, []);
+  const files = [
+    { key: "ukraine" as const, date: "23 Dec 2015", place: "Western Ukraine",
+      line: data ? `${data.ukraine.mass.dark} of ${data.ukraine.mass.ordered} homes dark instead of a region` : "Recording…" },
+    { key: "venezuela" as const, date: "3 Jan 2026", place: "Caracas, Venezuela",
+      line: data ? `${data.venezuela.new_theft_cases} false alarms in ${data.venezuela.dark_hours} dark hours, ${data.venezuela.bills_match} of ${data.venezuela.meters} bills right` : "Recording…" },
+  ];
+  return (
+    <section className="cf-shelf">
+      <h3 className="cf-shelf-h">Real attacks, replayed against our city</h3>
+      <div className="cf-shelf-row">
+        {files.map((f) => (
+          <button key={f.key} className="cf-cover" disabled={!data} onClick={() => setOpen(f.key)}>
+            <span className="cf-cover-date">{f.date}</span>
+            <span className="cf-cover-place">{f.place}</span>
+            <span className="cf-cover-line">{f.line}</span>
+            <span className="cf-cover-go">Watch the replay</span>
+          </button>
+        ))}
+      </div>
+      {createPortal(
+        <AnimatePresence>{open && data && <CaseFilm key={open} which={open} data={data} onClose={() => setOpen(null)} />}</AnimatePresence>,
+        document.body)}
+    </section>
   );
 }
 
@@ -137,7 +173,7 @@ function Measurements() {
                   <div className="mono small dim"><i className="k was" /> before, 1 day · <i className="k now" /> after, 5 days. The transformer itself is flagged in 100% of runs. Honest limit: with 10 or more thieves on one transformer, blame spreads and only some are named.</div>
                 </div>
                 <div className="pcell span2">
-                  <div className="label">Bytes per reading · 1 crore meters × 96 readings/day</div>
+                  <div className="label">Bytes per reading, for 1 crore meters sending 96 readings a day</div>
                   {designs.map((d, i) => (
                     <div key={d.design} className="brow">
                       <span className="mono bname">{d.design}</span>
@@ -194,7 +230,7 @@ function Checklist({ job, onHide }: { job: Job; onHide: () => void }) {
     <section className="pcell span2 checklist">
       <div className="ck-head">
         <div>
-          <div className="label">Re-running every measurement · separate process, writes only to bench/out/</div>
+          <div className="label">Re-running every measurement in a separate process (it writes only to bench/out/)</div>
           <b>{job.running ? `Working: ${job.steps_done} of ${job.steps_total} steps done` : job.ok ? `All ${job.steps_total} steps done` : job.ok === false ? "The run failed" : "Ready"}</b>
           <span className="mono small dim"> · {job.seconds !== null ? `${Math.round(job.seconds)} s so far` : ""}</span>
         </div>

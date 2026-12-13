@@ -17,24 +17,24 @@ export function TopBar() {
         <ShieldMark />
         <div>
           <div className="display brand-name">SilentShield</div>
-          <div className="label">Team PARADOX · PS4 Protecting the City's Data</div>
+          <div className="label">Team PARADOX, for PS4: Protecting the City's Data</div>
         </div>
       </div>
       <nav className="modes">
         {(["story", "control"] as const).map((m) => (
           <button key={m} className={`mode ${mode === m ? "active" : ""}`} onClick={() => setMode(m)}>
-            {m === "story" ? "01 · Story" : "02 · Control room"}
+            {m === "story" ? "01 Story" : "02 Control room"}
           </button>
         ))}
-        <button className="mode" onClick={() => setDemo(true)}>03 · Demo</button>
-        <button className="mode" onClick={() => setProof(true)}>04 · Proof</button>
-        <button className="mode" onClick={() => setFinal(true)}>05 · Final</button>
+        <button className="mode" onClick={() => setDemo(true)}>03 Demo</button>
+        <button className="mode" onClick={() => setProof(true)}>04 Proof</button>
+        <button className="mode" onClick={() => setFinal(true)}>05 Final</button>
         <button className="mode emergency" onClick={() => setEmergency(true)} title="National emergency: needs the President's, Prime Minister's and Home Minister's keys">🚨 Emergency</button>
       </nav>
       <div className="clock">
-        <div className="label">Bengaluru · simulated</div>
-        <div className="mono clock-time">Day {day} · {clock}{paused ? " · paused" : ""}</div>
-        <div className={`conn ${connected ? "ok" : "bad"}`}><span className="dot" /> {connected ? "LIVE" : "RECONNECTING"}</div>
+        <div className="label">Simulated Bengaluru</div>
+        <div className="mono clock-time">Day {day}, {clock}{paused ? " (paused)" : ""}</div>
+        <div className={`conn ${connected ? "ok" : "bad"}`}><span className="dot" /> {connected ? "Live" : "Reconnecting…"}</div>
       </div>
     </header>
   );
@@ -92,7 +92,7 @@ function Counters() {
   const replays = (totals.DUPLICATE ?? 0) + (totals.TOO_OLD ?? 0);
   return (
     <section className="panel">
-      <div className="panel-head"><span className="label">Gateway · live</span><span className="label packet">16 B / msg</span></div>
+      <div className="panel-head"><span className="label">At the gateways</span><span className="label packet">16 bytes a message</span></div>
       <div className="panel-body counters">
         <Stat label="Verified" value={useCount(accepted)} tone="ok"
               sub={(last.OFF_REPORT ?? 0) > 0 ? `${last.OFF_REPORT} switched-off meters report "still off" (not counted)` : undefined}
@@ -174,11 +174,11 @@ function CaughtPanel() {
   return (
     <section className="panel caught">
       <div className="panel-head">
-        <span className="label">Caught meters · readings refused</span>
+        <span className="label">Caught meters</span>
         <span className="label bad">{homes.length}</span>
       </div>
       <div className="panel-body">
-        <div className="caught-steps mono small dim">Alarm raised → Inspector sent → Blocked → Switch OFF · 👤 = blocked by hand</div>
+        <div className="caught-steps mono small dim">Alarm, inspector, blocked, switched off. 👤 means blocked by hand.</div>
         <div className="caught-list">
         {homes.map((h) => (
           <button key={h.id} className="caught-row" onClick={() => select(h.id)}
@@ -255,7 +255,7 @@ function CommandCenter() {
         <span className={`label ${breaker.tripped ? "bad" : "ok"}`}>{breaker.tripped ? "BREAKER TRIPPED" : "BREAKER ARMED"}</span>
       </div>
       <div className="panel-body">
-        <div className="mono small dim">Max {breaker.off_limit} OFFs per 10 min · ONs in batches of {breaker.on_batch}</div>
+        <div className="mono small dim">At most {breaker.off_limit} switched off per 10 minutes; back on in batches of {breaker.on_batch}</div>
         {breaker.tripped && (
           <div className="held">
             <div><b className="display bad">{breaker.held}</b> <span className="mono">OFF commands held</span></div>
@@ -283,7 +283,7 @@ function SecondKeyBanner() {
   return (
     <section className="panel alarm secondkey">
       <div className="panel-body" style={{ paddingTop: 12 }}>
-        <div className="label warn">Two-person rule · clock held</div>
+        <div className="label warn">Waiting for a second officer (city clock paused)</div>
         {wait.map((w) => (
           <div key={w.device_id} className="sk-row">
             <span>Switching off <b>{w.name || w.label}</b> needs a second, different officer.</span>
@@ -312,7 +312,7 @@ function AlertsPanel() {
   const select = useStore((s) => s.select);
   return (
     <section className="panel alerts">
-      <div className="panel-head"><span className="label">Alerts for humans</span><span className="label">{alerts.length}</span></div>
+      <div className="panel-head"><span className="label">Alerts</span><span className="label">{alerts.length}</span></div>
       <div className="panel-body scroll alert-list">
         {alerts.length === 0 && <div className="mono dim small">All quiet. Single glitches are healed silently; only patterns raise alerts.</div>}
         <AnimatePresence initial={false}>
@@ -348,7 +348,7 @@ function EventLog() {
   return (
     <section className="panel grow">
       <div className="panel-head">
-        <span className="label">Gateway logbook</span>
+        <span className="label">Logbook</span>
         <button className={`btn tiny ${onlyBad ? "on" : ""}`} onClick={() => setOnlyBad(!onlyBad)}>{onlyBad ? "Rejections" : "All"}</button>
       </div>
       <div className="panel-body scroll log mono">
@@ -398,7 +398,7 @@ export function Inspector() {
         <motion.section key="insp" className="panel inspector" initial={{ opacity: 0, y: 30 }}
                         animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 30 }}>
           <div className="panel-head">
-            <span className="label">{meter.role === "house" ? `Meter #${meter.id} · ${meter.label}` : `Transformer · ${meter.label}`}</span>
+            <span className="label">{meter.role === "house" ? `Meter ${meter.label} (#${meter.id})` : `Transformer ${meter.label}`}</span>
             <button className="btn insp-close" title="Close (or press Esc)" aria-label="Close"
                     onClick={() => { select(null); window.dispatchEvent(new Event("ss:overview")); }}>✕ Close</button>
           </div>
@@ -426,12 +426,12 @@ function HouseFacts({ m }: { m: Meter }) {
     <div className="facts">
       <div className="gauge">
         <div className="gauge-track"><div className={`gauge-fill ${tone}`} style={{ width: `${trust}%` }} /></div>
-        <div className="mono"><b className={tone}>{trust.toFixed(0)}</b>/100 trust · <span className={tone}>{m.status}</span>
+        <div className="mono"><b className={tone}>{trust.toFixed(0)}</b>/100 trust, <span className={tone}>{m.status}</span>
           {m.quarantine_reason ? ` (${m.quarantine_reason})` : ""}</div>
       </div>
       <div className="mono kv"><span className="dim">Relay</span><span className={m.relay_on ? "ok" : "bad"}>{m.relay_on ? "ON" : "OFF"}</span></div>
       <div className="mono kv"><span className="dim">Verified total</span><span>{m.total_wh !== null ? `${(m.total_wh / 1000).toFixed(2)} kWh` : "—"}</span></div>
-      <div className="mono kv"><span className="dim">Kind</span><span>{m.kind.replace("_", " ")}{m.critical ? " · CRITICAL" : ""}</span></div>
+      <div className="mono kv"><span className="dim">Kind</span><span>{m.kind.replace("_", " ")}{m.critical ? ", critical building" : ""}</span></div>
     </div>
   );
 }
@@ -493,7 +493,7 @@ function HouseActions({ m }: { m: Meter }) {
       </div>
       {result && <div className="mono small dim">Last command: <span className={result === "DONE" ? "ok" : "warn"}>{result}</span></div>}
       <div className="mono small dim">Done? Press ✕ Close (top right) or Esc.</div>
-      <div className="label sim" style={{ marginTop: 10 }}>Simulation · attacker</div>
+      <div className="label sim" style={{ marginTop: 10 }}>Simulation: play the attacker</div>
       <div className="row">
         <button className="btn sim" onClick={async () => {
           await post("/live/steal", { house_id: m.id, fraction: stealing ? 0 : 0.7 });
@@ -514,7 +514,7 @@ function TransformerActions({ m }: { m: Meter }) {
   const hooked = (m.truth.hook_kw ?? 0) > 0;
   return (
     <div className="actions">
-      <div className="label sim">Simulation · attacker</div>
+      <div className="label sim">Simulation: play the attacker</div>
       <div className="row">
         <button className="btn sim" onClick={async () => {
           await post("/live/hook", { transformer_id: m.id, kw: hooked ? 0 : 1.5 });

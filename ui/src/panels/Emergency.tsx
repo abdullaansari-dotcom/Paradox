@@ -87,7 +87,7 @@ export function EmergencyPage() {
                 </div>
 
                 <section className="em-step">
-                  <div className="label">Step 1 · The control room writes the order</div>
+                  <div className="label">Step 1: the control room writes the order</div>
                   {order ? (
                     <div className="em-order">
                       <b className="mono">{order.text}</b>
@@ -101,7 +101,7 @@ export function EmergencyPage() {
                 </section>
 
                 <section className="em-step">
-                  <div className="label">Step 2 · Each official signs with their own key ({signed} of 3)</div>
+                  <div className="label">Step 2: each official signs with their own key ({signed} of 3)</div>
                   <div className="em-keys">
                     {v.officials.map((o) => (
                       <div key={o.key} className={`em-key ${o.signed ? "ok" : ""}`}>
@@ -119,7 +119,7 @@ export function EmergencyPage() {
                 </section>
 
                 <section className="em-step">
-                  <div className="label">Step 3 · Send it: every ward gateway checks all 3 signatures</div>
+                  <div className="label">Step 3: send it, and every ward gateway checks all 3 signatures</div>
                   <div className="row em-go">
                     <button className="btn danger em-big" disabled={!order || !!busy} onClick={() => act("go", "/emergency/execute")}>
                       🚨 Send the order to the ward gateways {signed < 3 ? `(only ${signed} of 3 signed)` : ""}

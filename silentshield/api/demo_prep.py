@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections import Counter
 import pickle
 import time
 from pathlib import Path
@@ -116,6 +117,93 @@ def emergency_tries() -> dict:
             "genuine_ok": genuine["last"]["ok"], "dark": dark, "ordinary": len(ordinary), "critical_on": critical_on}
 
 
+def _mass_off(live: LiveCity, homes: list[int]) -> dict:
+    """A hacked control room orders every home in `homes` OFF at once, as one operator."""
+    from silentshield.crypto.packet import Action
+    gates: Counter = Counter()
+    for hid in homes:
+        gates[live.command(hid, Action.OFF, approver=1)["gate"]] += 1
+    for _ in range(2):                                       # let the meters ACK
+        live.tick()
+    dark = sum(1 for h in homes if h in live.gateway.switched_off)
+    tripped = sorted(w for w, g in live.gateway.wards.items() if g.breaker.tripped)
+    return {"ordered": len(homes), "sent": gates.get("SEND", 0), "held": gates.get("HELD", 0), "dark": dark,
+            "dark_share": round(dark / len(homes), 3), "tripped_wards": tripped,
+            "alerts": sorted({a[2] for a in live.gateway.log.alerts()})}
+
+
+def case_files(rec: dict) -> dict:
+    """Two real attacks replayed against our city (Proof -> case files). Every number is measured here."""
+    from silentshield.attacks.lab import a8_flood
+    from silentshield.crypto.packet import Action
+
+    # --- Ukraine, 23 Dec 2015: operators' accounts hijacked, breakers opened remotely, phones flooded.
+    live = LiveCity()
+    live.sim.run_hours(2)
+    houses = live.sim.city.houses
+    ordinary = [h for h, x in houses.items() if not x.critical]
+    hospital = next(h for h, x in houses.items() if x.kind == "hospital")
+    hosp = live.command(hospital, Action.OFF, approver=1)      # first: one stolen account, one hospital
+    mass = _mass_off(live, ordinary)                           # then: every home at once
+    flood = a8_flood()
+    slow = rec["blackout"]["slow"]
+    ukraine = {
+        "mass": mass,
+        "hospital": {"name": houses[hospital].name, "status": hosp["status"],
+                     "still_on": hospital not in live.gateway.switched_off},
+        "patient": {"hours": slow["hours"], "without": slow["before"]["dark_share_final"],
+                    "with": slow["after"]["dark_share_final"], "cap": slow["cap_share"]},
+        "flood": {"fired": flood.visual["total"], "reached_seal": flood.reasons.get("TAG_FAIL", 0),
+                  "flood_alert": any("FLOOD" in a for a in flood.alerts)},
+        "emergency": rec["emergency"],
+        "total_homes": len(ordinary),
+    }
+
+    # --- Caracas, 3 Jan 2026: the capital goes dark. Replay the part software can face: the remote switch,
+    #     concentrated on ONE ward (the "capital"), then a long dark spell and the return of power.
+    live = LiveCity()
+    live.sim.run_days(3)                                      # loss model + habits learned
+    houses = live.sim.city.houses
+    capital = [h for h, x in houses.items() if x.ward == 1 and not x.critical]
+    concentrated = _mass_off(live, capital)
+    live = LiveCity()
+    live.sim.run_days(3)
+    cases_before = {c["transformer_id"] for c in live.cases() if c["open"]}
+    alerts_before = len(live.gateway.log.alerts())
+    live.emergency_new()
+    for o in ("PRESIDENT", "PRIME_MINISTER", "HOME_MINISTER"):
+        live.emergency_sign(o)
+    live.emergency_execute()
+    dark = len(live.emergency_dark)
+    dark_hours = 36                                           # the longest outage reported near the base
+    for _ in range(dark_hours * 4):
+        live.tick()
+    new_cases = len({c["transformer_id"] for c in live.cases() if c["open"]} - cases_before)
+    false_alerts = [a[2] for a in live.gateway.log.alerts()[alerts_before:] if a[2] != "NATIONAL_EMERGENCY"]
+    critical_on = sum(1 for h, x in houses.items() if x.critical and h not in live.gateway.switched_off)
+    live.emergency_lift()
+    batches, minutes = [], 0
+    while (live.restoring or any(h in live.gateway.switched_off for h in live.emergency_dark)) and minutes < 24 * 60:
+        before = sum(1 for h in houses if h in live.gateway.switched_off)
+        live.tick()
+        minutes += 15
+        batches.append(before - sum(1 for h in houses if h in live.gateway.switched_off))
+    still_dark = sum(1 for h in houses if h in live.gateway.switched_off)
+    for _ in range(4):
+        live.tick()
+    bills = [(h, live.gateway.latest_total(h), live.sim.fleet.meters[h].total_wh) for h in houses]
+    bills_ok = sum(1 for _, g, m in bills if g is not None and abs(g[1] - m) < 1)
+    venezuela = {
+        "capital": concentrated, "capital_homes": len(capital),
+        "dark": dark, "dark_hours": dark_hours, "new_theft_cases": new_cases, "false_alerts": false_alerts,
+        "critical_on": critical_on,
+        "restore": {"minutes": minutes, "biggest_batch": max(batches) if batches else 0,
+                    "still_dark": still_dark, "steps": [b for b in batches if b]},
+        "bills_match": bills_ok, "meters": len(bills),
+    }
+    return {"ukraine": ukraine, "venezuela": venezuela}
+
+
 def build(log=print) -> tuple[LiveCity, dict]:
     from silentshield.attacks.smart import clone_in_gap, creeping_blackout, stolen_key_lower
     t0 = time.time()
@@ -135,6 +223,8 @@ def build(log=print) -> tuple[LiveCity, dict]:
     }
     CACHE.mkdir(parents=True, exist_ok=True)
     (CACHE / "city.pkl").write_bytes(pickle.dumps(city))
+    log("Replaying Ukraine 2015 and Caracas 2026 against the city…")
+    recorded["cases"] = case_files(recorded)
     (CACHE / "recorded.json").write_text(json.dumps(recorded), encoding="utf-8")
     (CACHE / "fingerprint.txt").write_text(fingerprint(), encoding="utf-8")
     log(f"Demo ready in {time.time() - t0:.0f} s -> {CACHE}")

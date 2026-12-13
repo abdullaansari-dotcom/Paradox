@@ -63,7 +63,7 @@ export function FinalSlide() {
           <motion.article className="panel proof dm fin" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}>
             <header className="proof-head">
               <div>
-                <div className="label">Final · after everything we built and measured</div>
+                <div className="label">Final: after everything we built and measured</div>
                 <h2 className="display pf-h">The conclusion</h2>
               </div>
               <button className="btn insp-close" onClick={() => setFinal(false)}>✕ Close</button>
